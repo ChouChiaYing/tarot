@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
 // ==========================================
-// INLINE SVG ICONS (Prevents React 18 Element/Object Child Errors)
+// INLINE SVG ICONS (Zero Unicode/Emoji Garble Guarantee)
 // ==========================================
 const Icon = ({ children, className = "w-4 h-4", ...props }) => (
   <svg
@@ -17,6 +17,15 @@ const Icon = ({ children, className = "w-4 h-4", ...props }) => (
   >
     {children}
   </svg>
+);
+
+const CalendarIcon = (props) => (
+  <Icon {...props}>
+    <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+    <line x1="16" x2="16" y1="2" y2="6" />
+    <line x1="8" x2="8" y1="2" y2="6" />
+    <line x1="3" x2="21" y1="10" y2="10" />
+  </Icon>
 );
 
 const Sparkles = (props) => (
@@ -90,6 +99,12 @@ const X = (props) => (
 const ChevronRight = (props) => (
   <Icon {...props}>
     <path d="m9 18 6-6-6-6" />
+  </Icon>
+);
+
+const ChevronLeft = (props) => (
+  <Icon {...props}>
+    <path d="m15 18-6-6 6-6" />
   </Icon>
 );
 
@@ -210,8 +225,7 @@ const getLocalDateOffset = (daysOffset = 0) => {
 };
 
 // Custom Interactive Calendar Popover + Direct Text Input Component
-// (Works reliably inside sandboxed iframes where native <input type="date"> showPicker is blocked)
-const HybridDateInput = ({ value, onChange, buttonLabel = "📅 日曆挑選", compact = false }) => {
+const HybridDateInput = ({ value, onChange, buttonLabel = "日曆挑選", compact = false }) => {
   const [open, setOpen] = useState(false);
 
   const parseInitialYearMonth = () => {
@@ -272,11 +286,12 @@ const HybridDateInput = ({ value, onChange, buttonLabel = "📅 日曆挑選", c
       <button
         type="button"
         onClick={() => setOpen(prev => !prev)}
-        className={`bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl font-bold shrink-0 transition-all ${
+        className={`bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl font-bold shrink-0 transition-all inline-flex items-center gap-1.5 ${
           compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2.5 text-xs'
         }`}
       >
-        {buttonLabel}
+        <CalendarIcon className="w-3.5 h-3.5 text-indigo-400" />
+        {buttonLabel && <span>{buttonLabel}</span>}
       </button>
 
       {open && (
@@ -285,9 +300,10 @@ const HybridDateInput = ({ value, onChange, buttonLabel = "📅 日曆挑選", c
             <button
               type="button"
               onClick={goPrevMonth}
-              className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"
+              title="上個月"
             >
-              ◀
+              <ChevronLeft className="w-3.5 h-3.5" />
             </button>
             <span className="text-xs font-bold text-slate-100 font-mono">
               {viewYM.year} 年 {String(viewYM.month + 1).padStart(2, '0')} 月
@@ -295,9 +311,10 @@ const HybridDateInput = ({ value, onChange, buttonLabel = "📅 日曆挑選", c
             <button
               type="button"
               onClick={goNextMonth}
-              className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"
+              title="下個月"
             >
-              ▶
+              <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
@@ -386,7 +403,7 @@ const SUIT_RANKS = [
 
 // Helper to generate full 78 Tarot Cards
 const generateFullTarotDeck = () => {
-  const deck = [...TAROT_MAJOR_ARCANA.map(name => ({ name, category: "大阿卡納 (Major Arcana)" }))];
+  const deck = [...TAROT_MAJOR_ARCANA.map(name => ({ name, category: "大阿爾卡納 (Major Arcana)" }))];
   TAROT_MINOR_SUITS.forEach(s => {
     SUIT_RANKS.forEach(r => {
       deck.push({
@@ -454,9 +471,9 @@ const INITIAL_HISTORICAL_CASES = [
     cards: [
       { name: "寶劍三", orientation: "逆位" },
       { name: "權杖十", orientation: "正位" },
-      { name: "太陽", orientation: "正位" }
+      { name: "XIX 太陽", orientation: "正位" }
     ],
-    aiSummary: "逆位寶劍三代表過往職場心結與傷害正步入痊癒期；權杖十顯示當前負擔極重，但太陽預示過渡期後將迎来光明的新發展與尊重。",
+    aiSummary: "逆位寶劍三代表過往職場心結與傷害正步入痊癒期；權杖十顯示當前負擔極重，但太陽預示過渡期後將迎來光明的新發展與尊重。",
     intuitiveNotes: "建議個案在年底績效面談時勇敢提出負擔過重事實，爭取更多團隊人力支持。",
     verificationScore: 96,
     verifiedOutcome: "11月中成功爭取加薪15%並獲得一名新助理分擔工作。",
@@ -520,17 +537,15 @@ export default function App() {
   // ==========================================
   // STATE MANAGEMENT
   // ==========================================
-  // Reader Backstage Authentication State (Clients land on public booking portal by default)
   const [isReaderAuthenticated, setIsReaderAuthenticated] = useState(false);
   const [showReaderLoginModal, setShowReaderLoginModal] = useState(false);
   const [readerAccountInput, setReaderAccountInput] = useState('');
   const [readerPasscodeInput, setReaderPasscodeInput] = useState('');
   const [loginErrorMsg, setLoginErrorMsg] = useState('');
 
-  const [activeTab, setActiveTab] = useState('booking'); // booking (public), workspace, clients, cases, journal, settings (reader only)
-  const [divinationSystem, setDivinationSystem] = useState('Tarot'); // 'Tarot' or 'Lenormand'
+  const [activeTab, setActiveTab] = useState('booking');
+  const [divinationSystem, setDivinationSystem] = useState('Tarot');
 
-  // Reader-Configurable Available Time Slots (Default + Per-Date Overrides, persisted in localStorage)
   const [defaultTimeSlots, setDefaultTimeSlots] = useState(() =>
     loadStoredState('tarot_rag_default_slots_v1', DEFAULT_TIME_SLOTS)
   );
@@ -544,7 +559,6 @@ export default function App() {
   const [newSlotStart, setNewSlotStart] = useState('11:30');
   const [newSlotEnd, setNewSlotEnd] = useState('12:30');
 
-  // Google Calendar Free/Busy Sync States
   const [gcalSyncEnabled, setGcalSyncEnabled] = useState(true);
   const [gcalEvents, setGcalEvents] = useState(() =>
     loadStoredState('tarot_rag_gcal_v1', INITIAL_GCAL_EVENTS)
@@ -553,7 +567,6 @@ export default function App() {
   const [newGcalDate, setNewGcalDate] = useState(TODAY_STR);
   const [newGcalTime, setNewGcalTime] = useState('20:30 - 21:30');
 
-  // Helper to get active slots for any date (custom override if defined, else default)
   const getSlotsForDate = (dateStr) => {
     if (Object.prototype.hasOwnProperty.call(customDateSlots, dateStr)) {
       return customDateSlots[dateStr];
@@ -561,49 +574,11 @@ export default function App() {
     return defaultTimeSlots;
   };
 
-  // Helper to normalize manual date input (supports YYYY/MM/DD or YYYY-MM-DD)
-  const normalizeDateInput = (raw) => {
-    const cleaned = raw.trim().replace(/\//g, '-');
-    if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(cleaned)) {
-      const [y, m, d] = cleaned.split('-');
-      return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
-    }
-    return raw;
-  };
-
-  // Helper to check if a slot is blocked by a synced Google Calendar event
   const getGcalConflict = (dateStr, slotStr) => {
     if (!gcalSyncEnabled) return null;
     return gcalEvents.find(ev => ev.date === dateStr && ev.time === slotStr) || null;
   };
-  
-  // Client Booking Form States
-  const [bookingName, setBookingName] = useState('');
-  const [bookingContact, setBookingContact] = useState('');
-  const [bookingDate, setBookingDate] = useState(TODAY_STR);
-  const [bookingTimeSlot, setBookingTimeSlot] = useState(() => {
-    const initialSlots = DEFAULT_TIME_SLOTS;
-    return initialSlots[0] || '';
-  });
-  const [bookingCategory, setBookingCategory] = useState('感情與人際關係');
-  const [bookingTopic, setBookingTopic] = useState('');
-  const [bookingSubmittedRecord, setBookingSubmittedRecord] = useState(null);
 
-  // Card Selection States (Tarot Upright/Reversed vs Lenormand)
-  const [tarotCategoryFilter, setTarotCategoryFilter] = useState('ALL');
-  const [selectedCardName, setSelectedCardName] = useState(FULL_TAROT_DECK[0].name);
-  const [selectedOrientation, setSelectedOrientation] = useState('正位');
-  const [selectedLenormandCard, setSelectedLenormandCard] = useState(LENORMAND_DECK[0]);
-  const [spreadType, setSpreadType] = useState('三牌陣 (過去/現在/未來)');
-
-  // Drawn Cards List State
-  const [drawnCards, setDrawnCards] = useState([
-    { id: 'dc-1', name: 'VI 戀人', orientation: '正位' },
-    { id: 'dc-2', name: 'XVI 高塔', orientation: '逆位' },
-    { id: 'dc-3', name: 'XVII 星星', orientation: '正位' }
-  ]);
-
-  // Client & Session Details (Persisted in localStorage)
   const [clients, setClients] = useState(() =>
     loadStoredState('tarot_rag_clients_v1', INITIAL_CLIENTS)
   );
@@ -611,22 +586,56 @@ export default function App() {
     const savedClients = loadStoredState('tarot_rag_clients_v1', INITIAL_CLIENTS);
     return savedClients.find(c => c.status !== '已完成') || savedClients[0] || null;
   });
-  const [clientStatusFilter, setClientStatusFilter] = useState('ALL'); // 'ALL', 'PENDING', 'COMPLETED'
+  const [clientStatusFilter, setClientStatusFilter] = useState('ALL');
   const [consultationTopic, setConsultationTopic] = useState("感情復合與關係瓶頸");
   const [intuitiveNotes, setIntuitiveNotes] = useState("個案談到高塔逆位時表情有所緩和，表示雖然過去遭遇重大變故，但最糟情況已過。內心對於未來仍保留希望與期待。");
 
-  // Track A AI Analysis State
+  const [bookingName, setBookingName] = useState('');
+  const [bookingContact, setBookingContact] = useState('');
+  const [bookingDate, setBookingDate] = useState(TODAY_STR);
+  const [bookingTimeSlot, setBookingTimeSlot] = useState(() => {
+    const savedClients = loadStoredState('tarot_rag_clients_v1', INITIAL_CLIENTS);
+    const savedGcal = loadStoredState('tarot_rag_gcal_v1', INITIAL_GCAL_EVENTS);
+    const savedDefault = loadStoredState('tarot_rag_default_slots_v1', DEFAULT_TIME_SLOTS);
+    const savedCustom = loadStoredState('tarot_rag_custom_slots_v1', {
+      [TOMORROW_STR]: ["13:00 - 14:00", "16:00 - 17:00", "20:00 - 21:00"],
+      [DAY_AFTER_STR]: ["10:30 - 11:30", "14:30 - 15:30"]
+    });
+    const slots = Object.prototype.hasOwnProperty.call(savedCustom, TODAY_STR)
+      ? savedCustom[TODAY_STR]
+      : savedDefault;
+    const firstFree = slots.find(
+      slot =>
+        !savedClients.some(c => c.date === TODAY_STR && c.time === slot && c.status !== '已完成') &&
+        !savedGcal.some(ev => ev.date === TODAY_STR && ev.time === slot)
+    );
+    return firstFree || '';
+  });
+  const [bookingCategory, setBookingCategory] = useState('感情與人際關係');
+  const [bookingTopic, setBookingTopic] = useState('');
+  const [bookingSubmittedRecord, setBookingSubmittedRecord] = useState(null);
+
+  const [tarotCategoryFilter, setTarotCategoryFilter] = useState('ALL');
+  const [selectedCardName, setSelectedCardName] = useState(FULL_TAROT_DECK[0].name);
+  const [selectedOrientation, setSelectedOrientation] = useState('正位');
+  const [selectedLenormandCard, setSelectedLenormandCard] = useState(LENORMAND_DECK[0]);
+  const [spreadType, setSpreadType] = useState('三牌陣 (過去/現在/未來)');
+
+  const [drawnCards, setDrawnCards] = useState([
+    { id: 'dc-1', name: 'VI 戀人', orientation: '正位' },
+    { id: 'dc-2', name: 'XVI 高塔', orientation: '逆位' },
+    { id: 'dc-3', name: 'XVII 星星', orientation: '正位' }
+  ]);
+
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [aiAnalysisResult, setAiAnalysisResult] = useState(null);
 
-  // Database / Historical Cases (Persisted in localStorage)
   const [historicalCases, setHistoricalCases] = useState(() =>
     loadStoredState('tarot_rag_cases_v1', INITIAL_HISTORICAL_CASES)
   );
   const [smartMatchDrawerOpen, setSmartMatchDrawerOpen] = useState(false);
   const [caseSearchTerm, setCaseSearchTerm] = useState('');
 
-  // Sync key operational datasets to localStorage automatically
   useEffect(() => {
     try {
       window.localStorage.setItem('tarot_rag_clients_v1', JSON.stringify(clients));
@@ -634,129 +643,38 @@ export default function App() {
       window.localStorage.setItem('tarot_rag_default_slots_v1', JSON.stringify(defaultTimeSlots));
       window.localStorage.setItem('tarot_rag_custom_slots_v1', JSON.stringify(customDateSlots));
       window.localStorage.setItem('tarot_rag_gcal_v1', JSON.stringify(gcalEvents));
-    } catch (_) {
-      // Ignore storage quota or sandbox errors
-    }
+    } catch (_) {}
   }, [clients, historicalCases, defaultTimeSlots, customDateSlots, gcalEvents]);
 
-  // Automation Settings States
   const [autoSendCRM, setAutoSendCRM] = useState(true);
   const [lineNotifyEnabled, setLineNotifyEnabled] = useState(true);
   const [verificationReminderDays, setVerificationReminderDays] = useState(30);
 
-  // Real Notion API Integration States
-  const [notionEnabled, setNotionEnabled] = useState(false);
-  const [notionToken, setNotionToken] = useState('');
-  const [notionDatabaseId, setNotionDatabaseId] = useState('');
-  const [notionTitleProp, setNotionTitleProp] = useState('Name');
-  const [notionCorsProxy, setNotionCorsProxy] = useState('https://corsproxy.io/?');
-  const [isSyncingNotion, setIsSyncingNotion] = useState(false);
-
-  // Real Dify.ai RAG API Integration States
-  const [difyEnabled, setDifyEnabled] = useState(false);
-  const [difyApiUrl, setDifyApiUrl] = useState('https://api.dify.ai/v1/chat-messages');
-  const [difyApiKey, setDifyApiKey] = useState('');
+  const [difyEnabled, setDifyEnabled] = useState(() =>
+    loadStoredState('tarot_rag_dify_enabled_v1', false)
+  );
+  const [difyApiUrl, setDifyApiUrl] = useState(() =>
+    loadStoredState('tarot_rag_dify_url_v1', 'https://api.dify.ai/v1/chat-messages')
+  );
+  const [difyApiKey, setDifyApiKey] = useState(() =>
+    loadStoredState('tarot_rag_dify_key_v1', '')
+  );
   const [isTestingDify, setIsTestingDify] = useState(false);
 
-  // Push record to real Notion Database API (POST /v1/pages)
-  const syncCaseToNotion = async (caseRecord) => {
-    if (!notionEnabled) return { skipped: true };
-    const cleanToken = notionToken.trim();
-    const cleanDbId = notionDatabaseId.trim().replace(/-/g, '');
-    if (!cleanToken || !cleanDbId) {
-      return { ok: false, error: '請先於「營運自動化」填寫 Notion Integration Token 與 Database ID' };
-    }
+  const [geminiApiKey, setGeminiApiKey] = useState(() =>
+    loadStoredState('tarot_rag_gemini_key_v1', '')
+  );
+  const [isTestingGemini, setIsTestingGemini] = useState(false);
 
-    const cardsText = caseRecord.cards.map(c => `${c.name}(${c.orientation})`).join('、');
-    const targetUrl = 'https://api.notion.com/v1/pages';
-    const requestUrl = notionCorsProxy.trim()
-      ? `${notionCorsProxy.trim()}${encodeURIComponent(targetUrl)}`
-      : targetUrl;
-
-    const payload = {
-      parent: { database_id: cleanDbId },
-      properties: {
-        [notionTitleProp.trim() || 'Name']: {
-          title: [
-            {
-              text: {
-                content: `[${caseRecord.date}] ${caseRecord.clientName} - ${caseRecord.topic}`
-              }
-            }
-          ]
-        }
-      },
-      children: [
-        {
-          object: 'block',
-          type: 'callout',
-          callout: {
-            icon: { emoji: '🔮' },
-            rich_text: [
-              {
-                type: 'text',
-                text: {
-                  content: `占卜系統：${caseRecord.system} ｜ 牌陣結果：${cardsText || '未選牌'} ｜ 預計 ${verificationReminderDays} 天後驗證`
-                }
-              }
-            ]
-          }
-        },
-        {
-          object: 'block',
-          type: 'heading_3',
-          heading_3: {
-            rich_text: [{ type: 'text', text: { content: 'Track A：AI 客觀規範解牌 (RAG)' } }]
-          }
-        },
-        {
-          object: 'block',
-          type: 'paragraph',
-          paragraph: {
-            rich_text: [{ type: 'text', text: { content: (caseRecord.aiSummary || '無').slice(0, 1900) } }]
-          }
-        },
-        {
-          object: 'block',
-          type: 'heading_3',
-          heading_3: {
-            rich_text: [{ type: 'text', text: { content: 'Track B：占卜師直覺與個案脈絡筆記' } }]
-          }
-        },
-        {
-          object: 'block',
-          type: 'paragraph',
-          paragraph: {
-            rich_text: [{ type: 'text', text: { content: (caseRecord.intuitiveNotes || '無').slice(0, 1900) } }]
-          }
-        }
-      ]
-    };
-
+  useEffect(() => {
     try {
-      const res = await fetch(requestUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${cleanToken}`,
-          'Notion-Version': '2022-06-28',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload)
-      });
+      window.localStorage.setItem('tarot_rag_dify_enabled_v1', JSON.stringify(difyEnabled));
+      window.localStorage.setItem('tarot_rag_dify_url_v1', JSON.stringify(difyApiUrl));
+      window.localStorage.setItem('tarot_rag_dify_key_v1', JSON.stringify(difyApiKey));
+      window.localStorage.setItem('tarot_rag_gemini_key_v1', JSON.stringify(geminiApiKey));
+    } catch (_) {}
+  }, [difyEnabled, difyApiUrl, difyApiKey, geminiApiKey]);
 
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        return { ok: false, error: errData.message || `HTTP ${res.status}` };
-      }
-
-      const data = await res.json();
-      return { ok: true, pageUrl: data.url, pageId: data.id };
-    } catch (err) {
-      return { ok: false, error: err.message || '網路或 CORS 阻擋' };
-    }
-  };
-
-  // Safe string helper to guarantee no accidental object rendering in JSX
   const safeText = (val) => {
     if (val === null || val === undefined) return '';
     if (typeof val === 'string' || typeof val === 'number') return val;
@@ -764,7 +682,6 @@ export default function App() {
     return String(val);
   };
 
-  // Notification Toast
   const [toastMessage, setToastMessage] = useState(null);
 
   const showToast = (msg) => {
@@ -772,7 +689,6 @@ export default function App() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  // Switch Divination System Handler
   const handleSystemChange = (system) => {
     setDivinationSystem(system);
     if (system === 'Tarot') {
@@ -791,7 +707,6 @@ export default function App() {
     setAiAnalysisResult(null);
   };
 
-  // Add Card to Drawn List
   const handleAddCard = () => {
     if (drawnCards.length >= 6) {
       showToast("單次占卜最多建議選擇 6 張牌卡");
@@ -799,7 +714,7 @@ export default function App() {
     }
     const cardName = divinationSystem === 'Tarot' ? selectedCardName : selectedLenormandCard;
     const orientation = divinationSystem === 'Tarot' ? selectedOrientation : '正位';
-    
+
     const newCard = {
       id: `dc-${Date.now()}`,
       name: cardName,
@@ -810,7 +725,6 @@ export default function App() {
     showToast(`已加入：${cardName} (${orientation})`);
   };
 
-  // Toggle Orientation on an Existing Drawn Card
   const handleToggleCardOrientation = (id) => {
     if (divinationSystem !== 'Tarot') return;
     setDrawnCards(drawnCards.map(c => {
@@ -823,19 +737,16 @@ export default function App() {
     setAiAnalysisResult(null);
   };
 
-  // Remove Drawn Card
   const handleRemoveCard = (id) => {
     setDrawnCards(drawnCards.filter(c => c.id !== id));
     setAiAnalysisResult(null);
   };
 
-  // Filtered Tarot Deck
   const filteredTarotCards = useMemo(() => {
     if (tarotCategoryFilter === 'ALL') return FULL_TAROT_DECK;
     return FULL_TAROT_DECK.filter(c => c.category === tarotCategoryFilter);
   }, [tarotCategoryFilter]);
 
-  // Historical Case Smart Match Engine (Matches Exact Name & Orientation)
   const matchedCases = useMemo(() => {
     if (drawnCards.length === 0) return historicalCases.slice(0, 2);
     return historicalCases
@@ -858,7 +769,6 @@ export default function App() {
       .sort((a, b) => b.matchRate - a.matchRate);
   }, [drawnCards, historicalCases, divinationSystem]);
 
-  // AI Generation Logic (Dify.ai RAG API -> Gemini API -> Local RAG Fallback)
   const generateAIRagReading = async () => {
     if (drawnCards.length === 0) {
       showToast("請先選擇至少一張牌卡！");
@@ -878,7 +788,7 @@ export default function App() {
 2. combinedSynthesis: 牌陣綜合連牌邏輯、關鍵轉折與客觀行動建議 (純字串)。
 3. riskWarning: 需注意的風險提示或認知陷阱 (純字串)。`;
 
-    // 1. Try Dify.ai RAG API first if enabled and API Key is provided
+    // 1. Priority: Dify.ai RAG API
     if (difyEnabled && difyApiKey.trim()) {
       try {
         const difyRes = await fetch(difyApiUrl.trim() || 'https://api.dify.ai/v1/chat-messages', {
@@ -924,19 +834,18 @@ export default function App() {
             showToast("已透過 Dify.ai RAG 典籍知識庫生成 Track A 解析！");
             return;
           } catch (_) {
-            // If Dify workflow returns plain narrative text instead of JSON, render cleanly
             setAiAnalysisResult({
               cardBreakdowns: drawnCards.map((c, idx) => ({
                 card: `${c.name} (${c.orientation})`,
                 position: idx === 0 ? "過去 / 基底" : idx === 1 ? "現在 / 核心" : "未來 / 趨勢",
-                energyType: "Dify RAG 知識庫檢索對應",
+                energyType: "Dify RAG 典籍檢索對應",
                 interpretation: `已檢索典籍中關於【${c.name} ${c.orientation}】之核心釋義並融入下方綜合解析。`
               })),
               combinedSynthesis: safeText(rawAnswer),
               riskWarning: "以上解析由 Dify.ai 專屬知識庫生成，建議搭配 Track B 現場直覺比對。"
             });
             setIsGeneratingAI(false);
-            showToast("已透過 Dify.ai RAG 知識庫生成 Track A 解析！");
+            showToast("已透過 Dify.ai RAG 典籍知識庫生成 Track A 解析！");
             return;
           }
         } else {
@@ -944,53 +853,54 @@ export default function App() {
         }
       } catch (err) {
         console.log("Dify API error, falling back to Gemini:", err);
-        showToast("Dify 連線逾時或跨域限制，已自動切換至 Gemini 備援");
+        showToast("Dify 連線逾時，已自動切換至 Gemini 備援");
       }
     }
 
-    try {
-      // 2. Call Gemini API (gemini-3-flash-preview)
-      const apiKey = ""; // Canvas runtime automatically supplies if available
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+    // 2. Secondary: Google Gemini API
+    if (geminiApiKey.trim()) {
+      try {
+        const apiKey = geminiApiKey.trim();
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: { responseMimeType: "application/json" }
-        })
-      });
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
 
-      if (response.ok) {
-        const data = await response.json();
-        const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (jsonText) {
-          const parsed = JSON.parse(jsonText);
-          // Normalize parsed fields to strings to prevent rendering nested objects as React children
-          const normalizedBreakdowns = Array.isArray(parsed.cardBreakdowns)
-            ? parsed.cardBreakdowns.map(item => ({
-                card: safeText(item.card),
-                position: safeText(item.position),
-                energyType: safeText(item.energyType),
-                interpretation: safeText(item.interpretation)
-              }))
-            : [];
-          setAiAnalysisResult({
-            cardBreakdowns: normalizedBreakdowns,
-            combinedSynthesis: safeText(parsed.combinedSynthesis),
-            riskWarning: safeText(parsed.riskWarning)
-          });
-          setIsGeneratingAI(false);
-          showToast("AI 雙軌客觀解牌生成完畢！");
-          return;
+        if (response.ok) {
+          const data = await response.json();
+          const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (jsonText) {
+            const parsed = JSON.parse(jsonText);
+            const normalizedBreakdowns = Array.isArray(parsed.cardBreakdowns)
+              ? parsed.cardBreakdowns.map(item => ({
+                  card: safeText(item.card),
+                  position: safeText(item.position),
+                  energyType: safeText(item.energyType),
+                  interpretation: safeText(item.interpretation)
+                }))
+              : [];
+            setAiAnalysisResult({
+              cardBreakdowns: normalizedBreakdowns,
+              combinedSynthesis: safeText(parsed.combinedSynthesis),
+              riskWarning: safeText(parsed.riskWarning)
+            });
+            setIsGeneratingAI(false);
+            showToast("已透過 Gemini API 生成 Track A 客觀解牌！");
+            return;
+          }
         }
+      } catch (err) {
+        console.log("Gemini API call skipped or fallback used:", err);
       }
-    } catch (err) {
-      console.log("Gemini API call skipped or fallback used:", err);
     }
 
-    // High quality fallback logic
+    // 3. Offline Built-in Smart RAG Fallback (Never fails during live demo)
     setTimeout(() => {
       const fallbackBreakdowns = drawnCards.map((c, idx) => {
         const isReversed = c.orientation === '逆位';
@@ -1000,7 +910,7 @@ export default function App() {
           energyType: isReversed ? "內省 / 延遲 / 警訊轉折能量" : "外顯 / 顯化 / 直行流暢能量",
           interpretation: isReversed
             ? `【${c.name} 逆位】顯示原本該牌的張力轉為內部消化或遭遇短暫阻礙。在「${consultationTopic}」脈絡中，代表表面看似平靜但底層有待說清的內在課題，需提防過度逃避。`
-            : `【${c.name} 正位】發揮該牌 archetype 的典型正面展現。能量直接顯化於外部行動，標誌著推動「${consultationTopic}」的核心契機點。`
+            : `【${c.name} 正位】發揮該牌原型（Archetype）的典型正面展現。能量直接顯化於外部行動，標誌著推動「${consultationTopic}」的核心契機點。`
         };
       });
 
@@ -1013,41 +923,30 @@ export default function App() {
       });
       setIsGeneratingAI(false);
       showToast("AI 雙軌客觀解牌（RAG智庫模式）生成完畢！");
-    }, 1200);
+    }, 900);
   };
 
-  // Save Session to Journal & CRM
-  const handleSaveToCRM = async () => {
+  const handleSaveToCRM = () => {
     const newCase = {
       id: `CASE-T-${Math.floor(1000 + Math.random() * 9000)}`,
       clientName: activeClient ? activeClient.name : "匿名客戶",
       system: divinationSystem,
       topic: consultationTopic,
-      date: new Date().toISOString().split('T')[0],
+      date: getLocalDateOffset(0),
       cards: drawnCards.map(c => ({ name: c.name, orientation: c.orientation })),
       aiSummary: aiAnalysisResult ? aiAnalysisResult.combinedSynthesis : "未生成 AI 摘要",
       intuitiveNotes: intuitiveNotes,
-      verificationScore: 85,
-      verifiedOutcome: "已存檔，等待第30天自動追蹤簡訊驗證結果。",
-      tags: [divinationSystem, consultationTopic.slice(0, 4), ...drawnCards.map(c => c.orientation === '逆位' ? `${c.name}逆位` : c.name)]
+      verificationScore: 88,
+      verifiedOutcome: `已存檔，預計第 ${verificationReminderDays} 天自動發送 LINE 回訪驗證。`,
+      tags: [
+        divinationSystem,
+        consultationTopic.slice(0, 4),
+        ...drawnCards.map(c => (c.orientation === '逆位' ? `${c.name}逆位` : c.name))
+      ]
     };
-
-    let notionStatusText = '';
-    if (notionEnabled) {
-      setIsSyncingNotion(true);
-      const notionRes = await syncCaseToNotion(newCase);
-      setIsSyncingNotion(false);
-      if (notionRes.ok) {
-        newCase.notionUrl = notionRes.pageUrl;
-        notionStatusText = '（已真實寫入 Notion 資料庫！）';
-      } else {
-        notionStatusText = `（Notion 同步失敗：${notionRes.error}）`;
-      }
-    }
 
     setHistoricalCases([newCase, ...historicalCases]);
 
-    // Mark the completed appointment as '已完成' instead of deleting it
     if (activeClient) {
       const updatedClients = clients.map(c =>
         c.id === activeClient.id ? { ...c, status: "已完成" } : c
@@ -1063,17 +962,14 @@ export default function App() {
       }
     }
 
-    // Clear Track B notes, drawn cards list, and Track A analysis for the next session
     setIntuitiveNotes("");
     setDrawnCards([]);
     setAiAnalysisResult(null);
 
-    // Redirect back to the Client Booking Management tab
     setActiveTab('clients');
-    showToast(`已完成諮詢並存檔${notionStatusText}`);
+    showToast("已完成諮詢並歸檔至 RAG 案例庫！");
   };
 
-  // Client Online Booking Submission Handler
   const handleClientBookingSubmit = (e) => {
     e.preventDefault();
     if (!bookingName.trim() || !bookingTopic.trim()) {
@@ -1092,7 +988,11 @@ export default function App() {
     );
     const gcalBusy = getGcalConflict(bookingDate, bookingTimeSlot);
     if (isConflict || gcalBusy) {
-      showToast(gcalBusy ? `此時段占卜師日曆忙碌 (${gcalBusy.title})，請改選其他時段！` : "此時段已被預約，請選擇其他空檔時段！");
+      showToast(
+        gcalBusy
+          ? `此時段占卜師日曆忙碌 (${gcalBusy.title})，請改選其他時段！`
+          : "此時段已被預約，請選擇其他空檔時段！"
+      );
       return;
     }
 
@@ -1110,7 +1010,6 @@ export default function App() {
 
     setClients(prev => [newBooking, ...prev]);
 
-    // Automatically push confirmed booking event into synced Google Calendar
     if (gcalSyncEnabled) {
       setGcalEvents(prev => [
         {
@@ -1133,10 +1032,9 @@ export default function App() {
     setBookingName('');
     setBookingContact('');
     setBookingTopic('');
-    showToast(`預約成功！已同步排入 ${bookingDate} ${bookingTimeSlot} 並寫入占卜師 Google 日曆`);
+    showToast(`預約成功！已同步排入 ${bookingDate} ${bookingTimeSlot} 並寫入占卜師日曆`);
   };
 
-  // Reader Backstage Login & Logout Handlers
   const handleReaderLoginSubmit = (e) => {
     e.preventDefault();
     const validPasscodes = ['8888', 'admin', 'tarot2026'];
@@ -1163,7 +1061,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col">
       {/* Toast Banner */}
       {toastMessage && (
-        <div className="fixed top-4 right-4 z-50 bg-emerald-600 text-white px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-2 border border-emerald-400/30 animate-fade-in">
+        <div className="fixed top-4 right-4 z-50 bg-emerald-600 text-white px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-2 border border-emerald-400/30">
           <CheckCircle2 className="w-5 h-5" />
           <span className="text-sm font-medium">{toastMessage}</span>
         </div>
@@ -1262,7 +1160,7 @@ export default function App() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-bold text-lg text-slate-100 tracking-wide">
-                {isReaderAuthenticated ? '智慧型雙軌占卜日誌與一站式營運自動化系統' : '線上占卜諮詢預約中心'}
+                {isReaderAuthenticated ? 'DualOracle 靈樞雙軌｜智慧占卜日誌與營運自動化系統' : 'DualOracle 靈樞雙軌｜線上占卜諮詢預約中心'}
               </h1>
               <span className="bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 text-xs px-2 py-0.5 rounded-full font-mono">
                 {isReaderAuthenticated ? '占卜師後台模式' : 'Client Portal'}
@@ -1276,7 +1174,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Global Navigation Tabs (Separated by Public Client Mode vs Authenticated Reader Mode) */}
+        {/* Global Navigation Tabs */}
         {isReaderAuthenticated ? (
           <div className="flex flex-wrap items-center gap-2">
             <nav className="flex flex-wrap items-center gap-1 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800">
@@ -1395,9 +1293,10 @@ export default function App() {
                 {isReaderAuthenticated ? (
                   <button
                     onClick={() => setActiveTab('clients')}
-                    className="text-xs text-indigo-400 hover:text-indigo-300 underline decoration-dotted"
+                    className="text-xs text-indigo-400 hover:text-indigo-300 underline decoration-dotted inline-flex items-center gap-1"
                   >
-                    返回占卜師後台管理 →
+                    <span>返回占卜師後台管理</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 ) : (
                   <button
@@ -1405,9 +1304,10 @@ export default function App() {
                       setLoginErrorMsg('');
                       setShowReaderLoginModal(true);
                     }}
-                    className="text-xs text-slate-400 hover:text-indigo-300 underline decoration-dotted"
+                    className="text-xs text-slate-400 hover:text-indigo-300 underline decoration-dotted inline-flex items-center gap-1"
                   >
-                    占卜師工作台入口 →
+                    <span>占卜師工作台入口</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
@@ -1456,13 +1356,12 @@ export default function App() {
                 </div>
               ) : (
                 <form onSubmit={handleClientBookingSubmit} className="space-y-5">
-                  {/* Step 1: Date & Time Slot Picker with Conflict Check */}
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                     <div className="md:col-span-5">
                       <label className="block text-xs font-bold text-slate-300 mb-2">1. 選擇或直接輸入預約日期</label>
                       <HybridDateInput
                         value={bookingDate}
-                        buttonLabel="📅 日曆挑選"
+                        buttonLabel="日曆挑選"
                         onChange={(val) => {
                           setBookingDate(val);
                           if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
@@ -1587,7 +1486,6 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* Step 3: Client Info & Question */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-bold text-slate-300 mb-1.5">您的稱呼 *</label>
@@ -1606,7 +1504,7 @@ export default function App() {
                         type="text"
                         value={bookingContact}
                         onChange={(e) => setBookingContact(e.target.value)}
-                        placeholder="方便發送提醒與驗證追蹤"
+                        placeholder="請輸入 LINE ID 或手機號碼"
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
                       />
                     </div>
@@ -1723,11 +1621,10 @@ export default function App() {
                 </button>
                 <button
                   onClick={handleSaveToCRM}
-                  disabled={isSyncingNotion}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition-all"
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition-all"
                 >
                   <Send className="w-4 h-4" />
-                  {isSyncingNotion ? '正在寫入 Notion...' : notionEnabled ? '存檔並同步 Notion' : '存檔至個案庫'}
+                  存檔至個案庫
                 </button>
               </div>
             </div>
@@ -1735,7 +1632,7 @@ export default function App() {
             {/* SELECTION WORKSPACE & DRAWN CARDS PANELS */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               
-              {/* LEFT: CARD SELECTOR PANEL (WITH TAROT UPRIGHT/REVERSED TOGGLE) */}
+              {/* LEFT: CARD SELECTOR PANEL */}
               <div className="lg:col-span-5 bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 shadow-xl flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-3">
@@ -1770,7 +1667,7 @@ export default function App() {
                         <div className="flex flex-wrap gap-1.5">
                           {[
                             { id: 'ALL', label: '全部' },
-                            { id: '大阿卡納 (Major Arcana)', label: '大阿卡納' },
+                            { id: '大阿爾卡納 (Major Arcana)', label: '大阿爾卡納' },
                             { id: '權杖 (Wands)', label: '權杖' },
                             { id: '聖杯 (Cups)', label: '聖杯' },
                             { id: '寶劍 (Swords)', label: '寶劍' },
@@ -1896,7 +1793,7 @@ export default function App() {
                         已開牌陣卡片清單 ({drawnCards.length})
                       </h2>
                       {divinationSystem === 'Tarot' && (
-                        <p className="text-xs text-indigo-400 mt-0.5">💡 提示：在上方可點擊標籤快速切換「正位 ↔ 逆位」狀態</p>
+                        <p className="text-xs text-indigo-400 mt-0.5">提示：點擊卡片下方標籤可快速切換「正位 / 逆位」狀態</p>
                       )}
                     </div>
                     {drawnCards.length > 0 && (
@@ -1910,7 +1807,6 @@ export default function App() {
                     )}
                   </div>
 
-                  {/* Drawn Cards Badge Flow */}
                   {drawnCards.length === 0 ? (
                     <div className="border-2 border-dashed border-slate-800 rounded-2xl p-8 text-center space-y-2 my-4">
                       <Compass className="w-10 h-10 text-slate-600 mx-auto animate-pulse" />
@@ -1946,7 +1842,6 @@ export default function App() {
                               {card.name}
                             </div>
 
-                            {/* Interactive Orientation Badge Toggle for Tarot */}
                             {divinationSystem === 'Tarot' ? (
                               <button
                                 onClick={() => handleToggleCardOrientation(card.id)}
@@ -2019,15 +1914,12 @@ export default function App() {
                       </div>
                     </div>
                     <span className="text-xs bg-indigo-500/10 text-indigo-300 px-2.5 py-1 rounded-full border border-indigo-500/30 font-mono">
-                      RAG Engine Active
+                      {difyEnabled ? 'Dify RAG Active' : 'RAG Engine Active'}
                     </span>
                   </div>
 
-                  {/* Output Display */}
                   {aiAnalysisResult ? (
                     <div className="mt-4 space-y-4 text-sm text-slate-300">
-                      
-                      {/* Card Breakdowns */}
                       <div className="space-y-3">
                         <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-wider">個牌正逆位能量分析</h4>
                         {Array.isArray(aiAnalysisResult.cardBreakdowns) && aiAnalysisResult.cardBreakdowns.map((item, i) => (
@@ -2042,7 +1934,6 @@ export default function App() {
                         ))}
                       </div>
 
-                      {/* Synthesis */}
                       <div className="bg-indigo-950/30 border border-indigo-500/30 p-3.5 rounded-xl space-y-1">
                         <h4 className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
                           <Compass className="w-4 h-4 text-indigo-400" />
@@ -2051,7 +1942,6 @@ export default function App() {
                         <p className="text-xs text-slate-200 leading-relaxed">{safeText(aiAnalysisResult.combinedSynthesis)}</p>
                       </div>
 
-                      {/* Risk Warning */}
                       <div className="bg-amber-950/20 border border-amber-500/30 p-3 rounded-xl flex items-start gap-2.5">
                         <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                         <p className="text-xs text-amber-200 leading-relaxed">{safeText(aiAnalysisResult.riskWarning)}</p>
@@ -2100,14 +1990,13 @@ export default function App() {
                     </span>
                   </div>
 
-                  {/* Quick Prompt Tags */}
                   <div className="flex flex-wrap gap-1.5">
                     <span className="text-[11px] text-slate-400 py-1">快速插入紀錄標籤：</span>
                     {[
-                      "✨ 視覺畫面感強烈",
-                      "👁️ 案主對此牌反應強烈",
-                      "⚠️ 逆位牌呈現內在抗拒",
-                      "📅 預計 3 個月內顯化"
+                      "[直覺畫面] 視覺畫面感強烈",
+                      "[現場觀察] 案主對此牌反應強烈",
+                      "[能量警訊] 逆位牌呈現內在抗拒",
+                      "[時間軸] 預計 3 個月內顯化"
                     ].map((tag, idx) => (
                       <button
                         key={idx}
@@ -2120,7 +2009,6 @@ export default function App() {
                     ))}
                   </div>
 
-                  {/* Intuitive Notes Textarea */}
                   <div>
                     <textarea
                       rows={9}
@@ -2138,11 +2026,10 @@ export default function App() {
                   </span>
                   <button
                     onClick={handleSaveToCRM}
-                    disabled={isSyncingNotion}
-                    className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all"
+                    className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    {isSyncingNotion ? '正在同步 Notion...' : '同步筆記至 CRM 驗證庫'}
+                    同步筆記至 CRM 驗證庫
                   </button>
                 </div>
               </div>
@@ -2188,7 +2075,7 @@ export default function App() {
                   <h3 className="text-lg font-bold text-slate-100">{client.name}</h3>
                   <p className="text-xs text-slate-400 flex items-center gap-1 mt-1">
                     <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    預約時段：{client.time}
+                    預約時段：{client.date} · {client.time}
                   </p>
                   <p className="text-xs text-slate-400 flex items-center gap-1 mt-1">
                     <HelpCircle className="w-3.5 h-3.5 text-slate-500" />
@@ -2248,7 +2135,6 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  {/* Status Filter Pills */}
                   <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
                     {[
                       { id: 'ALL', label: `全部 (${clients.length})` },
@@ -2279,7 +2165,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Section 1: Pending & In-Progress Appointments */}
               {(clientStatusFilter === 'ALL' || clientStatusFilter === 'PENDING') && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
@@ -2303,7 +2188,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* Section 2: Completed Appointments */}
               {(clientStatusFilter === 'ALL' || clientStatusFilter === 'COMPLETED') && (
                 <div className="space-y-3 pt-2">
                   <div className="flex items-center justify-between">
@@ -2396,21 +2280,9 @@ export default function App() {
                       <span className="font-bold text-indigo-300">AI 客觀摘要：</span>{c.aiSummary}
                     </p>
 
-                    <div className="pt-1 text-xs text-emerald-400/90 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>後續追蹤：{c.verifiedOutcome}</span>
-                      </div>
-                      {c.notionUrl && (
-                        <a
-                          href={c.notionUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-indigo-400 hover:text-indigo-300 underline font-bold shrink-0"
-                        >
-                          開啟 Notion 頁面 ↗
-                        </a>
-                      )}
+                    <div className="pt-1 text-xs text-emerald-400/90 flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>後續追蹤：{c.verifiedOutcome}</span>
                     </div>
                   </div>
                 ))}
@@ -2476,12 +2348,12 @@ export default function App() {
                 <Settings className="w-6 h-6 text-indigo-400" />
                 一站式營運與 RAG 自動化設定 (Operations & Automation)
               </h2>
-              <p className="text-xs text-slate-400 mt-1">設定 Dify.ai RAG 知識庫、Notion 資料庫、Google Calendar 連動與每日可諮詢時段</p>
+              <p className="text-xs text-slate-400 mt-1">設定 Dify.ai RAG 知識庫、Gemini API、Google Calendar 連動與每日可諮詢時段</p>
             </div>
 
             <div className="space-y-6 max-w-2xl">
 
-              {/* Real Dify.ai RAG API Integration Panel */}
+              {/* Dify.ai RAG API Integration Panel */}
               <div className="bg-slate-950 p-5 rounded-xl border border-purple-500/40 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -2563,13 +2435,13 @@ export default function App() {
                         setIsTestingDify(false);
                         if (res.ok) {
                           setDifyEnabled(true);
-                          showToast("✅ Dify.ai RAG API 連線驗證成功！已自動啟用");
+                          showToast("[成功] Dify.ai RAG API 連線驗證成功！已自動啟用");
                         } else {
-                          showToast(`❌ Dify 連線失敗 (HTTP ${res.status})，請檢查 API Key`);
+                          showToast(`[失敗] Dify 連線失敗 (HTTP ${res.status})，請檢查 API Key`);
                         }
                       } catch (err) {
                         setIsTestingDify(false);
-                        showToast(`❌ Dify 連線錯誤：${err.message}`);
+                        showToast(`[錯誤] Dify 連線錯誤：${err.message}`);
                       }
                     }}
                     className="px-4 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-60 text-white rounded-lg text-xs font-bold transition-all"
@@ -2579,7 +2451,63 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Real Notion API Integration Panel */}
+              {/* Google AI Studio (Gemini API) Direct Integration */}
+              <div className="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-3">
+                <h3 className="font-bold text-slate-200 text-sm flex items-center gap-2">
+                  <Bot className="w-4 h-4 text-indigo-400" />
+                  Google AI Studio (Gemini API) 直接串接設定
+                </h3>
+                <p className="text-xs text-slate-400">
+                  貼上您在 Google AI Studio 申請的 API Key（自動安全儲存在本機瀏覽器），即可直接驅動 Track A 雙軌解牌。
+                </p>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <input
+                    type="password"
+                    value={geminiApiKey}
+                    onChange={(e) => setGeminiApiKey(e.target.value)}
+                    placeholder="貼上 Google AI Studio API Key (AIza...)"
+                    className="flex-1 min-w-[220px] bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
+                  />
+                  <button
+                    type="button"
+                    disabled={isTestingGemini}
+                    onClick={async () => {
+                      if (!geminiApiKey.trim()) {
+                        showToast("請先貼上 Google AI Studio 的 API Key！");
+                        return;
+                      }
+                      setIsTestingGemini(true);
+                      try {
+                        const res = await fetch(
+                          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey.trim()}`,
+                          {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              contents: [{ parts: [{ text: '請簡短回覆「Gemini API 連線成功」' }] }]
+                            })
+                          }
+                        );
+                        setIsTestingGemini(false);
+                        if (res.ok) {
+                          showToast("[成功] Google AI Studio API Key 驗證成功！已自動儲存");
+                        } else {
+                          const errData = await res.json().catch(() => ({}));
+                          showToast(`[失敗] 驗證失敗：${errData?.error?.message || `HTTP ${res.status}`}`);
+                        }
+                      } catch (err) {
+                        setIsTestingGemini(false);
+                        showToast(`[錯誤] 連線錯誤：${err.message}`);
+                      }
+                    }}
+                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white rounded-lg text-xs font-bold transition-all"
+                  >
+                    {isTestingGemini ? '驗證中...' : '儲存並測試 Gemini API'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Google Calendar Sync Panel */}
               <div className="bg-slate-950 p-5 rounded-xl border border-indigo-500/40 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -2607,7 +2535,6 @@ export default function App() {
                   </label>
                 </div>
 
-                {/* Simulate Adding a Private Event to Google Calendar */}
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 items-end">
                   <div className="sm:col-span-5">
                     <label className="block text-[11px] font-semibold text-slate-400 mb-1">模擬新增日曆私人行程</label>
@@ -2620,11 +2547,11 @@ export default function App() {
                     />
                   </div>
                   <div className="sm:col-span-3">
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">日期 (可選或輸入)</label>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">日期</label>
                     <HybridDateInput
                       value={newGcalDate}
                       onChange={(val) => setNewGcalDate(val)}
-                      buttonLabel="📅"
+                      buttonLabel=""
                       compact
                     />
                   </div>
@@ -2665,7 +2592,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Synced Events List */}
                 <div className="space-y-2">
                   <span className="text-xs font-semibold text-slate-400 block">
                     已同步之 Google Calendar 佔用行程 ({gcalEvents.length})：
@@ -2698,7 +2624,7 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Reader Configurable Consultation Time Slots (Per-Date & Default) */}
+              {/* Reader Configurable Consultation Time Slots */}
               {(() => {
                 const isCustomForDate = Object.prototype.hasOwnProperty.call(customDateSlots, scheduleManageDate);
                 const activeManageSlots = getSlotsForDate(scheduleManageDate);
@@ -2732,15 +2658,14 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* Date Picker for Daily Schedule Customization */}
                     <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
                       <div className="flex flex-wrap items-center gap-2">
-                        <label className="text-xs font-bold text-slate-300 shrink-0">設定日期 (可選或手動輸入)：</label>
+                        <label className="text-xs font-bold text-slate-300 shrink-0">設定日期：</label>
                         <div className="w-52">
                           <HybridDateInput
                             value={scheduleManageDate}
                             onChange={(val) => setScheduleManageDate(val)}
-                            buttonLabel="📅 挑選"
+                            buttonLabel="挑選"
                             compact
                           />
                         </div>
@@ -2756,7 +2681,6 @@ export default function App() {
                       </span>
                     </div>
 
-                    {/* Add New Time Slot Control */}
                     <div className="flex flex-wrap items-end gap-3 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
                       <div>
                         <label className="block text-[11px] font-semibold text-slate-400 mb-1">開始時間</label>
@@ -2820,7 +2744,6 @@ export default function App() {
                       </button>
                     </div>
 
-                    {/* Current Active Slots List for Selected Date */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-xs font-semibold text-slate-400">
@@ -2886,6 +2809,7 @@ export default function App() {
                 );
               })()}
               
+              {/* LINE & CRM Automation Settings */}
               <div className="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-4">
                 <h3 className="font-bold text-slate-200 text-sm flex items-center gap-2">
                   <Zap className="w-4 h-4 text-yellow-400" />
@@ -2929,20 +2853,6 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-3">
-                <h3 className="font-bold text-slate-200 text-sm flex items-center gap-2">
-                  <Bot className="w-4 h-4 text-indigo-400" />
-                  Gemini API & RAG 引擎設定
-                </h3>
-                <p className="text-xs text-slate-400">目前預設使用 <code className="text-indigo-400 font-mono">gemini-3-flash-preview</code> 模型進行雙軌客觀正逆位解牌。</p>
-                <button
-                  onClick={() => showToast("已測試 Gemini API 連線正常！")}
-                  className="px-4 py-2 bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 rounded-lg text-xs font-bold hover:bg-indigo-600/30 transition-all"
-                >
-                  測試 AI API 介面連線
-                </button>
-              </div>
-
             </div>
           </div>
         )}
@@ -2951,7 +2861,7 @@ export default function App() {
 
       {/* RAG HISTORICAL MATCH DRAWER */}
       {smartMatchDrawerOpen && (
-        <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[480px] bg-slate-900 border-l border-slate-800 shadow-2xl p-6 flex flex-col justify-between animate-in slide-in-from-right">
+        <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[480px] bg-slate-900 border-l border-slate-800 shadow-2xl p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-4 border-b border-slate-800">
               <div className="flex items-center gap-2">
