@@ -1,16 +1,893 @@
 <!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + React</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <meta charset="UTF-8" />
-     <script src="https://cdn.tailwindcss.com"></script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>占卜工作台</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--bg:#020617;--s1:#0f172a;--s2:#1e293b;--s3:#334155;--tx:#e2e8f0;--mut:#94a3b8;--ind:#6366f1;--pur:#a855f7;--em:#10b981;--amb:#f59e0b;--red:#f43f5e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-size:14px;line-height:1.55;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(15,23,42,.95);border-bottom:1px solid var(--s3);backdrop-filter:blur(6px)}
+.topbar-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.5px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--pur);box-shadow:0 0 10px var(--pur)}
+.nav{display:flex;gap:4px;padding:0 20px 10px;flex-wrap:wrap}
+.nav button{background:transparent;border:1px solid transparent;border-radius:8px;padding:7px 12px;color:var(--mut)}
+.nav button.on{background:var(--s2);border-color:var(--ind);color:var(--tx)}
+.nav button:hover{color:var(--tx)}
+main{padding:20px;max-width:1280px;margin:0 auto}
+.card{background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:17px}
+.card h3{margin:14px 0 8px;font-size:14px;color:var(--mut);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px}
+input[type=text],input[type=password],input[type=number],input[type=time],select,textarea,.inp{width:100%;background:var(--bg);border:1px solid var(--s3);border-radius:8px;padding:8px 10px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--ind)}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:0 0 auto}
+.row>.grow{flex:1 1 auto;min-width:0}
+.btn{background:var(--ind);border:none;border-radius:8px;padding:8px 14px;color:#fff;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent;border:1px solid var(--s3);color:var(--tx)}
+.btn.em{background:var(--em)}
+.btn.amb{background:var(--amb);color:#111827}
+.btn.red{background:var(--red)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--s3);border-radius:999px;padding:3px 10px;font-size:12px;background:var(--bg)}
+.chip.on{border-color:var(--ind);background:rgba(99,102,241,.15)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--s2)}
+.dotc{width:8px;height:8px;border-radius:50%;display:inline-block}
+.muted{color:var(--mut)}
+.small{font-size:12px}
+.slotgrp{margin-bottom:12px}
+.slotgrp .gh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-bottom:6px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.slot{background:var(--bg);border:1px solid var(--s3);border-radius:8px;padding:8px;text-align:center}
+.slot.on{border-color:var(--em);background:rgba(16,185,129,.12)}
+.empty{color:var(--mut);padding:14px;text-align:center;border:1px dashed var(--s3);border-radius:10px}
+.quick{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.calpop{position:relative;margin-top:8px;width:290px;background:var(--s2);border:1px solid var(--s3);border-radius:12px;padding:10px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.calgrid .wd{font-size:11px;color:var(--mut);padding:3px 0}
+.calgrid button{background:transparent;border:1px solid transparent;border-radius:6px;padding:6px 0;font-size:12px}
+.calgrid button:hover{border-color:var(--ind)}
+.calgrid button.sel{background:var(--ind);color:#fff}
+.calgrid button.today{border-color:var(--amb)}
+.calfoot{display:flex;justify-content:space-between;margin-top:8px}
+.overlay{position:fixed;inset:0;background:rgba(2,6,23,.75);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:22px;width:100%;max-width:380px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--s2);border:1px solid var(--em);padding:10px 16px;border-radius:10px;z-index:60;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:360px;max-width:100%;background:var(--s1);border-left:1px solid var(--s3);z-index:40;padding:18px;overflow:auto;box-shadow:-10px 0 30px rgba(0,0,0,.4)}
+.match{border:1px solid var(--s3);border-radius:10px;padding:10px;margin-bottom:10px;background:var(--bg)}
+.pct{font-weight:700;color:var(--em)}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:300px;overflow:auto;padding:4px}
+.pcard{background:var(--bg);border:1px solid var(--s3);border-radius:8px;padding:8px;text-align:left;font-size:12px}
+.pcard:hover{border-color:var(--pur)}
+.pcard[disabled]{opacity:.35;cursor:not-allowed}
+.spread{display:flex;flex-direction:column;gap:8px}
+.scard{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--s3);border-radius:10px;padding:8px 10px}
+.scard .nm{flex:1 1 auto;min-width:0}
+.orient{border-radius:6px;padding:3px 9px;font-size:12px;border:1px solid var(--amb);background:transparent;color:var(--amb)}
+.orient.rev{background:var(--amb);color:#111827}
+.sec{margin-bottom:12px}
+.sec h4{margin:0 0 6px;font-size:13px;color:var(--pur)}
+.sec p,.sec li{margin:4px 0;color:var(--tx)}
+.sec ul{margin:0;padding-left:18px}
+.stat{background:var(--bg);border:1px solid var(--s3);border-radius:10px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--em)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{border-bottom:1px solid var(--s3);padding:8px 6px;text-align:left;vertical-align:top}
+.tbl th{color:var(--mut);font-weight:600}
+.spinner{width:14px;height:14px;border:2px solid var(--s3);border-top-color:var(--ind);border-radius:50%;display:inline-block;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hr{height:1px;background:var(--s3);margin:14px 0}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============ 設定區 ============
+   跨裝置同步：到 Firebase 主控台建立 Realtime Database，
+   把網頁設定物件貼到下方 FIREBASE_CONFIG；留空則只使用本機 localStorage。 */
+const FIREBASE_CONFIG = null;
+
+const FB_PATH = 'divination/workspace';
+const LS_KEY = 'divination-workspace-v2';
+const PASSCODE = '8888';
+const DEFAULT_SLOTS = ['10:00','11:00','13:00','14:00','15:00','16:00','19:00','20:00'];
+const TOPICS = ['感情','事業工作','財務','健康','學業','人際','其他'];
+const SUITS = [['權杖','行動與熱情'],['聖杯','情感與關係'],['寶劍','思考與衝突'],['錢幣','現實與資源']];
+const RANKS = [['王牌','開端'],['二','抉擇'],['三','成長'],['四','穩定'],['五','失落'],['六','回顧'],['七','考驗'],['八','進展'],['九','接近完成'],['十','結果'],['侍者','學習與訊息'],['騎士','推進與行動'],['皇后','滋養與掌控'],['國王','成熟與領導']];
+const MAJOR = [
+ ['愚者','新的開始、自由冒險與信任','猶豫、欠缺規劃、盲目冒險'],
+ ['魔術師','行動力、資源整合','操控、能力未發揮、欺瞞'],
+ ['女祭司','直覺、隱藏的訊息','忽略直覺、秘密外洩、混亂'],
+ ['皇后','豐盛、滋養與創造','過度依賴、停滯、缺乏照顧'],
+ ['皇帝','秩序、權威與責任','專制、僵化、失控'],
+ ['教皇','傳統、指導與學習','教條、反叛、盲從'],
+ ['戀人','選擇、關係與價值一致','失衡、猶豫、價值衝突'],
+ ['戰車','意志、前進與勝利','方向不明、受阻、失控'],
+ ['力量','勇氣、柔性掌控','自我懷疑、情緒失控、壓抑'],
+ ['隱士','內省、獨處與探索','孤立、逃避、固執'],
+ ['命運之輪','轉變、機運與循環','停滯、逆勢、不利變化'],
+ ['正義','公平、因果與決定','不公、逃避責任、偏頗'],
+ ['倒吊人','暫停、換角度與犧牲','拖延、無謂犧牲、僵持'],
+ ['死神','結束、轉化與重生','抗拒改變、停滯、無法放下'],
+ ['節制','平衡、調和與耐心','失衡、過度、缺乏節制'],
+ ['惡魔','束縛、慾望與依附','解脫、覺醒、拋開束縛'],
+ ['高塔','突變、崩解與真相','逃避危機、延後崩壞、內在震盪'],
+ ['星星','希望、療癒與靈感','失望、缺乏信心、疲憊'],
+ ['月亮','不安、潛意識與迷惑','釐清、真相浮現、焦慮消散'],
+ ['太陽','成功、喜悅與活力','暫時低潮、過度樂觀、延遲'],
+ ['審判','覺醒、回應召喚與重生','自我懷疑、拒絕反省、猶豫'],
+ ['世界','完成、圓滿與整合','未完成、缺少收尾、停滯']
+];
+const LENORMAND = [
+ ['騎士','訊息、快速到來'],['幸運草','機會、短暫好運'],['船','旅行、往返、貿易'],['房子','家庭、安定、住所'],
+ ['樹','健康、成長、根基'],['雲','不明朗、混亂、阻礙'],['蛇','糾纏、競爭、複雜關係'],['棺材','結束、終點、停滯'],
+ ['花束','禮物、美感、感謝'],['鐮刀','切割、突然變化、決斷'],['鞭子','爭執、重複、勞累'],['鳥','談話、焦慮、消息'],
+ ['孩童','新開始、天真、單純'],['狐狸','謹慎、利益、工作'],['熊','權威、力量、財務掌控'],['星星','指引、希望、名聲'],
+ ['鸛鳥','改變、移動、搬遷'],['狗','忠誠、友誼、可信賴的人'],['塔','制度、孤獨、官方'],['花園','公開、社交、群體'],
+ ['山','阻礙、延遲、挑戰'],['十字路口','抉擇、分岔'],['老鼠','損耗、憂慮、流失'],['心','愛、情感、承諾'],
+ ['戒指','契約、承諾、循環'],['書','秘密、知識、未知'],['信','文件、書面、消息'],['男人','男性、外在、對方'],
+ ['女人','女性、內在、主導者'],['百合','純潔、成熟、尊嚴'],['太陽','成功、溫暖、清晰'],['月亮','名聲、情緒、週期'],
+ ['鑰匙','解答、關鍵、突破'],['魚','金錢、交易、流動'],['錨','穩定、堅持、工作'],['十字架','負擔、責任、磨難']
+];
+const RISK_NAMES = ['高塔','死神','惡魔','寶劍五','權杖五','聖杯五','錢幣五','寶劍七','棺材','鐮刀','蛇','老鼠','鞭子','雲','山'];
+
+function buildTarot(){
+  const cards = MAJOR.map((c,i)=>({id:'T-M'+i,sys:'tarot',group:'大阿爾卡納',name:c[0],up:c[1],rv:c[2]}));
+  SUITS.forEach(([s,sk])=>RANKS.forEach(([r,rk],j)=>{
+    cards.push({id:'T-'+s+'-'+j,sys:'tarot',group:s,name:s+r,up:rk+'，'+sk,rv:sk+'受阻，'+rk+'延遲或內耗'});
+  }));
+  return cards;
+}
+const DECKS = {
+  tarot: buildTarot(),
+  lenormand: LENORMAND.map((c,i)=>({id:'L-'+i,sys:'lenormand',group:'雷諾曼',name:c[0],up:c[1],rv:null}))
+};
+const ALL_CARDS = [...DECKS.tarot, ...DECKS.lenormand];
+function getCard(s){ return ALL_CARDS.find(c=>c.id===s.id); }
+
+/* ============ 狀態 ============ */
+function defaultState(){
+  return { v:2, updatedAt:0, clients:[], cases:[], busy:[],
+    schedule:{ defaults:[...DEFAULT_SLOTS], overrides:{} },
+    settings:{ difyEndpoint:'', difyKey:'', geminiKey:'' } };
+}
+function normalize(o){
+  const d = defaultState();
+  const s = Object.assign(d, o||{});
+  s.clients = Array.isArray(s.clients)?s.clients:[];
+  s.cases = Array.isArray(s.cases)?s.cases:[];
+  s.busy = Array.isArray(s.busy)?s.busy:[];
+  s.schedule = Object.assign({defaults:[...DEFAULT_SLOTS],overrides:{}}, s.schedule||{});
+  s.schedule.overrides = s.schedule.overrides || {};
+  s.settings = Object.assign({difyEndpoint:'',difyKey:'',geminiKey:''}, s.settings||{});
+  return s;
+}
+let state = normalize(JSON.parse(localStorage.getItem(LS_KEY) || 'null'));
+let fbDb = null;
+let applyingRemote = false;
+
+const ui = {
+  loggedIn:false, tab:'portal', loginOpen:false, loginPass:'', loginErr:'',
+  draft:{ date:'', slot:null, name:'', contact:'', topic:'', background:'' },
+  lastBooking:null, calOpen:false, cal:null, rosterFilter:'active',
+  activeClientId:null, libQuery:'', logFilter:'all', schedDate:'', drawer:false,
+  reading:{ sys:'tarot', group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' }
+};
+
+function save(){
+  state.updatedAt = Date.now();
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+  if(fbDb && !applyingRemote){ fbDb.ref(FB_PATH).set(state).catch(()=>{}); }
+}
+
+function initSync(){
+  if(!FIREBASE_CONFIG || typeof firebase === 'undefined') return;
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    fbDb = firebase.database();
+    fbDb.ref(FB_PATH).on('value', snap=>{
+      const r = snap.val();
+      if(!r){ fbDb.ref(FB_PATH).set(state); return; }
+      if((r.updatedAt||0) > (state.updatedAt||0)){
+        applyingRemote = true;
+        state = normalize(r);
+        localStorage.setItem(LS_KEY, JSON.stringify(state));
+        applyingRemote = false;
+        render();
+      }
+    });
+  }catch(e){ console.error(e); }
+}
+
+/* ============ 工具 ============ */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(){ return Math.random().toString(36).slice(2,9)+Date.now().toString(36); }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function ymd(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function todayStr(){ return ymd(new Date()); }
+function addDays(s,n){ const [y,m,d]=s.split('-').map(Number); return ymd(new Date(y,m-1,d+n)); }
+function normDate(raw){
+  const t = String(raw||'').trim().replace(/[\/.]/g,'-').replace(/年/g,'-').replace(/月/g,'-').replace(/日/g,'');
+  const m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(!m) return null;
+  const y=+m[1], mo=+m[2], d=+m[3];
+  const dt = new Date(y,mo-1,d);
+  if(dt.getFullYear()!==y || dt.getMonth()!==mo-1 || dt.getDate()!==d) return null;
+  return y+'-'+pad2(mo)+'-'+pad2(d);
+}
+function toMin(t){ const [h,m]=t.split(':').map(Number); return h*60+m; }
+function fromMin(n){ return pad2(Math.floor(n/60))+':'+pad2(n%60); }
+function isTime(t){ return /^\d{2}:\d{2}$/.test(t); }
+function svg(name,size){
+  size = size||16;
+  const P = {
+    cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    x:'<path d="M6 6l12 12M18 6L6 18"/>',
+    check:'<path d="M5 12l5 5L20 7"/>',
+    lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',
+    copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5h10"/>',
+    left:'<path d="M15 6l-6 6 6 6"/>',
+    right:'<path d="M9 6l6 6-6 6"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    send:'<path d="M3 11l18-8-8 18-2-8-8-2z"/>',
+    moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    shuffle:'<path d="M3 7h4l10 10h4M3 17h4l3-3M14 7h7M18 4l3 3-3 3M18 14l3 3-3 3"/>'
+  };
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[name]||'')+'</svg>';
+}
+let toastTimer = null;
+function toast(msg){
+  let el = document.getElementById('toast');
+  if(!el){ el = document.createElement('div'); el.id='toast'; el.className='toast'; document.body.appendChild(el); }
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.hidden = true; }, 2200);
+}
+
+/* ============ 排程與可用時段 ============ */
+function slotsFor(date){
+  const ov = state.schedule.overrides[date];
+  if(ov && ov.closed) return [];
+  const base = (ov && Array.isArray(ov.slots)) ? ov.slots : state.schedule.defaults;
+  return [...base].filter(isTime).sort();
+}
+function slotState(date, slot){
+  if(state.clients.some(c=>c.date===date && c.slot===slot && c.status!=='done')) return 'booked';
+  const t = toMin(slot);
+  if(state.busy.some(b=>b.date===date && t < toMin(b.end) && t+60 > toMin(b.start))) return 'busy';
+  return 'free';
+}
+
+/* ============ 雙軌解牌與 RAG 匹配 ============ */
+function matchCases(spread, topic){
+  if(!spread.length) return [];
+  return state.cases.map(c=>{
+    let score = 0;
+    spread.forEach(sc=>{
+      const hit = (c.cards||[]).find(cc=>cc.id===sc.id);
+      if(hit) score += (!!hit.rev===!!sc.rev) ? 2 : 1;
+    });
+    let pct = Math.round(score/(spread.length*2)*100);
+    if(topic && c.topic===topic) pct += 10;
+    return {c, pct:Math.min(pct,100)};
+  }).filter(x=>x.pct>0).sort((a,b)=>b.pct-a.pct).slice(0,5);
+}
+function offlineAnalysis(spread, client){
+  const cards = spread.map(s=>{
+    const c = getCard(s);
+    const ori = s.rev ? '逆位' : '正位';
+    return c.name+'（'+ori+'）：'+(s.rev && c.rv ? c.rv : c.up);
+  });
+  const rev = spread.filter(s=>s.rev).length;
+  let synthesis = '本牌陣共 '+spread.length+' 張，逆位 '+rev+' 張。';
+  synthesis += (rev*2 > spread.length)
+    ? '逆位比例偏高，能量多處於受阻或內省狀態，建議先處理阻礙，再談推進。'
+    : '正位比例較高，能量偏向順勢推進，適合聚焦在可行動的步驟。';
+  if(client && client.topic) synthesis += '議題為「'+client.topic+'」，建議優先對照牌陣中與該領域相關的牌義。';
+  const hits = spread.map(s=>getCard(s).name).filter(n=>RISK_NAMES.some(r=>n.includes(r)));
+  const risk = hits.length
+    ? '牌陣含 '+hits.join('、')+' 等需留意的能量，請避免單一結論，並保留現實查核的空間。'
+    : '本牌陣未出現明顯警訊牌，但占卜結果僅供參考，重大決定仍應綜合現實條件判斷。';
+  return { source:'離線備援', cards, synthesis, risk };
+}
+function buildPrompt(spread, client){
+  const list = spread.map((s,i)=>(i+1)+'. '+getCard(s).name+'（'+(s.rev?'逆位':'正位')+'）').join('\n');
+  return '你是客觀的占卜解讀助理，請用繁體中文回答，語氣中立，不做絕對斷言。\n'
+    + '議題：'+(client?client.topic:'未指定')+'\n背景：'+(client?client.background:'無')+'\n牌陣：\n'+list+'\n'
+    + '請只回傳 JSON，不要任何其他文字或 Markdown 符號，格式如下：\n'
+    + '{"cards":["每張牌一句個牌能量分析"],"synthesis":"牌陣綜合邏輯與導向","risk":"風險提示"}';
+}
+function parseLoose(t){
+  const m = String(t||'').match(/\{[\s\S]*\}/);
+  if(!m) throw new Error('回應不是 JSON');
+  const o = JSON.parse(m[0]);
+  if(!Array.isArray(o.cards)) throw new Error('缺少 cards 欄位');
+  return o;
+}
+async function callGemini(prompt){
+  const key = state.settings.geminiKey;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key);
+  const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+  if(!r.ok) throw new Error('Gemini HTTP '+r.status);
+  const j = await r.json();
+  return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');
+}
+async function callDify(prompt){
+  const base = state.settings.difyEndpoint.replace(/\/+$/,'');
+  const r = await fetch(base+'/chat-messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.settings.difyKey},
+    body:JSON.stringify({inputs:{},query:prompt,response_mode:'blocking',user:'divination-owner'})
+  });
+  if(!r.ok) throw new Error('Dify HTTP '+r.status);
+  const j = await r.json();
+  return j.answer || '';
+}
+async function runAnalysis(){
+  const r = ui.reading;
+  if(!r.spread.length){ toast('請先開牌'); return; }
+  const client = state.clients.find(c=>c.id===ui.activeClientId);
+  const prompt = buildPrompt(r.spread, client);
+  r.loading = true; r.note = ''; render();
+  let result;
+  try{
+    let raw, source;
+    if(state.settings.difyEndpoint && state.settings.difyKey){ raw = await callDify(prompt); source='Dify RAG'; }
+    else if(state.settings.geminiKey){ raw = await callGemini(prompt); source='Gemini'; }
+    else { throw new Error('尚未設定 API，使用離線備援'); }
+    const o = parseLoose(raw);
+    result = { source, cards:o.cards.map(String), synthesis:String(o.synthesis||''), risk:String(o.risk||'') };
+  }catch(err){
+    result = offlineAnalysis(r.spread, client);
+    r.note = '已改用離線備援：'+err.message+'（若為網路或 CORS 限制，可改由後端代理）';
+  }
+  r.trackA = result;
+  r.loading = false;
+  render();
+}
+
+/* ============ 預約頁 ============ */
+const actions = {};
+function bookingView(){
+  const d = ui.draft;
+  const date = d.date;
+  let slotsHTML = '';
+  if(!date){
+    slotsHTML = '<div class="empty">請先選擇諮詢日期</div>';
+  } else {
+    const all = slotsFor(date);
+    if(!all.length){
+      slotsHTML = '<div class="empty">當日公休或尚未開放時段</div>';
+    } else {
+      const groups = [
+        {title:'上午時段 (12:00 前)', color:'var(--amb)', items: all.filter(s=>toMin(s)<720)},
+        {title:'下午 / 晚間時段 (12:00 後)', color:'var(--pur)', items: all.filter(s=>toMin(s)>=720)}
+      ];
+      groups.forEach(g=>{
+        if(!g.items.length) return;
+        slotsHTML += '<div class="slotgrp"><div class="gh"><span class="dotc" style="background:'+g.color+'"></span>'+g.title+'</div><div class="slots">';
+        g.items.forEach(s=>{
+          const st = slotState(date, s);
+          if(st==='free'){
+            slotsHTML += '<button class="slot '+(d.slot===s?'on':'')+'" data-act="pickSlot" data-slot="'+s+'">'+s+'<div class="small muted">可預約</div></button>';
+          } else {
+            slotsHTML += '<div class="slot" style="opacity:.4">'+s+'<div class="small muted">'+(st==='booked'?'已被預約':'行程衝突')+'</div></div>';
+          }
+        });
+        slotsHTML += '</div></div>';
+      });
+    }
+  }
+  let calHTML = '';
+  if(ui.calOpen){
+    const cal = ui.cal;
+    let cells = '';
+    ['日','一','二','三','四','五','六'].forEach(w=>cells+='<span class="wd">'+w+'</span>');
+    const first = new Date(cal.y, cal.m, 1).getDay();
+    const days = new Date(cal.y, cal.m+1, 0).getDate();
+    for(let i=0;i<first;i++) cells+='<span></span>';
+    const sel = date;
+    const td = todayStr();
+    for(let k=1;k<=days;k++){
+      const s = cal.y+'-'+pad2(cal.m+1)+'-'+pad2(k);
+      const cls = (s===sel?'sel ':'')+(s===td?'today':'');
+      cells += '<button class="'+cls+'" data-act="pickCal" data-date="'+s+'">'+k+'</button>';
+    }
+    calHTML = '<div class="calpop"><div class="calhead"><button class="btn ghost sm" data-act="calPrev">'+svg('left',14)+'</button><span>'+cal.y+' 年 '+(cal.m+1)+' 月</span><button class="btn ghost sm" data-act="calNext">'+svg('right',14)+'</button></div><div class="calgrid">'+cells+'</div><div class="calfoot"><button class="btn ghost sm" data-act="calToday">回到今天</button><button class="btn ghost sm" data-act="calClose">關閉</button></div></div>';
+  }
+  let confirm = '';
+  if(ui.lastBooking){
+    const b = ui.lastBooking;
+    confirm = '<div class="card" style="border-color:var(--em)"><div class="row" style="margin-bottom:8px">'+svg('check',18)+'<b>預約已送出</b></div>'
+      + '<div class="small">稱呼：'+esc(b.name)+'</div>'
+      + '<div class="small">聯絡方式：'+esc(b.contact)+'</div>'
+      + '<div class="small">議題：'+esc(b.topic)+'</div>'
+      + '<div class="small">時間：'+esc(b.date)+' '+esc(b.slot)+'</div>'
+      + '<div class="small muted" style="margin-top:6px">已加入待諮詢清單，並同步寫入日曆模擬行程。</div>'
+      + '<button class="btn ghost sm" style="margin-top:8px" data-act="closeConfirm">關閉</button></div>';
+  }
+  return '<div class="grid2"><div>'
+    + '<div class="card"><h2>線上占卜諮詢預約</h2>'
+    + '<div class="field"><label>諮詢日期（可輸入 YYYY-MM-DD 或 YYYY/MM/DD）</label>'
+    + '<div class="row"><input class="grow" type="text" value="'+esc(d.date)+'" placeholder="YYYY-MM-DD" data-chg="draftDate" style="max-width:220px">'
+    + '<button class="btn ghost sm" data-act="openCal">'+svg('cal',14)+'日曆</button></div>'
+    + '<div class="quick"><button class="chip" data-act="quickDate" data-off="0">今天</button><button class="chip" data-act="quickDate" data-off="1">明天</button><button class="chip" data-act="quickDate" data-off="2">後天</button></div>'
+    + calHTML + '</div>'
+    + '<h3>可預約時段</h3>' + slotsHTML + '</div>'
+    + '<div class="card"><h2>諮詢資料</h2>'
+    + '<div class="field"><label>稱呼</label><input type="text" value="'+esc(d.name)+'" data-in="ui.draft.name" placeholder="例如：小美"></div>'
+    + '<div class="field"><label>聯絡方式（LINE ID / 手機）</label><input type="text" value="'+esc(d.contact)+'" data-in="ui.draft.contact"></div>'
+    + '<div class="field"><label>諮詢議題分類</label><select data-chg="draftTopic"><option value="">請選擇</option>'
+    + TOPICS.map(t=>'<option '+(d.topic===t?'selected':'')+' value="'+t+'">'+t+'</option>').join('')
+    + '</select></div>'
+    + '<div class="field"><label>問題背景簡述</label><textarea data-in="ui.draft.background" placeholder="簡要描述你想問的情況">'+esc(d.background)+'</textarea></div>'
+    + '<button class="btn" data-act="submitBooking">'+svg('send',14)+'送出預約</button>'
+    + '</div>'
+    + confirm
+    + '</div></div>';
+}
+
+/* ============ 雙軌解牌區 ============ */
+function readingView(){
+  const r = ui.reading;
+  const client = state.clients.find(c=>c.id===ui.activeClientId);
+  const deck = DECKS[r.sys];
+  let pool = deck;
+  if(r.sys==='tarot' && r.group!=='全部') pool = deck.filter(c=>c.group===r.group);
+  const inSpread = new Set(r.spread.map(s=>s.id));
+  const pickHTML = pool.map(c=>{
+    const full = r.spread.length>=6 && !inSpread.has(c.id);
+    return '<button class="pcard" data-act="addCard" data-id="'+c.id+'" '+((inSpread.has(c.id)||full)?'disabled':'')+'>'+esc(c.name)+'<div class="muted small">'+esc(c.group)+'</div></button>';
+  }).join('');
+  const spreadHTML = r.spread.length ? r.spread.map((s,i)=>{
+    const c = getCard(s);
+    const orient = r.sys==='tarot'
+      ? '<button class="orient '+(s.rev?'rev':'')+'" data-act="toggleRev" data-id="'+s.id+'">'+(s.rev?'逆位':'正位')+'</button>'
+      : '<span class="badge">無正逆位</span>';
+    return '<div class="scard"><span class="badge">'+(i+1)+'</span><div class="nm"><b>'+esc(c.name)+'</b><div class="small muted">'+esc(s.rev&&c.rv?c.rv:c.up)+'</div></div>'+orient+'<button class="btn ghost sm" data-act="removeCard" data-id="'+s.id+'">'+svg('x',12)+'</button></div>';
+  }).join('') : '<div class="empty">尚未開牌，可從下方選取或隨機抽牌</div>';
+  let trackAHTML = '<div class="empty">按下「產生 Track A 解讀」取得客觀解讀</div>';
+  if(r.loading) trackAHTML = '<div class="row"><span class="spinner"></span>解讀產生中...</div>';
+  else if(r.trackA){
+    const a = r.trackA;
+    trackAHTML = '<div class="small muted" style="margin-bottom:8px">來源：'+esc(a.source)+'</div>'
+      + '<div class="sec"><h4>個牌正逆位能量分析</h4><ul>'+a.cards.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>'
+      + '<div class="sec"><h4>牌陣綜合邏輯與導向</h4><p>'+esc(a.synthesis)+'</p></div>'
+      + '<div class="sec"><h4>風險提示</h4><p>'+esc(a.risk)+'</p></div>'
+      + (r.note? '<div class="small" style="color:var(--amb)">'+esc(r.note)+'</div>' : '')
+      + '<button class="btn ghost sm" data-act="copyA">'+svg('copy',12)+'一鍵複製摘要至 Track B</button>';
+  }
+  const tagBtns = ['[直覺畫面]','[現場觀察]','[能量警訊]','[時間軸]'].map(t=>'<button class="chip" data-act="insertTag" data-tag="'+t+'">'+t+'</button>').join('');
+  return '<div class="card"><div class="row" style="margin-bottom:10px">'
+    + '<div class="chips">'
+    + '<button class="chip '+(r.sys==='tarot'?'on':'')+'" data-act="setSys" data-sys="tarot">塔羅牌（78 張）</button>'
+    + '<button class="chip '+(r.sys==='lenormand'?'on':'')+'" data-act="setSys" data-sys="lenormand">雷諾曼（36 張，無逆位）</button>'
+    + '</div></div>'
+    + '<div class="row" style="justify-content:space-between">'
+    + '<div>'+(client? '<b>個案：'+esc(client.name)+'</b> <span class="muted small">'+esc(client.topic)+' / '+esc(client.date)+' '+esc(client.slot)+'</span><div class="small muted">背景：'+esc(client.background||'無')+'</div>' : '<span class="muted">尚未載入個案（可於「預約客戶管理」載入）</span>')+'</div>'
+    + '<button class="btn ghost sm" data-act="toggleDrawer">'+svg('moon',12)+'RAG 歷史相似案</button></div></div>'
+    + '<div class="grid2"><div class="card"><h2>開牌與選牌</h2>'
+    + '<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="drawRandom">'+svg('shuffle',12)+'隨機抽 3 張</button><button class="btn ghost sm" data-act="clearSpread">清空牌陣</button><span class="muted small">'+r.spread.length+' / 6</span></div>'
+    + (r.sys==='tarot' ? '<div class="chips" style="margin-bottom:10px">'+['全部','大阿爾卡納','權杖','聖杯','寶劍','錢幣'].map(g=>'<button class="chip '+(r.group===g?'on':'')+'" data-act="setGroup" data-g="'+g+'">'+g+'</button>').join('')+'</div>' : '')
+    + '<div class="pickgrid">'+pickHTML+'</div>'
+    + '<h3>已開牌陣</h3><div class="spread">'+spreadHTML+'</div></div>'
+    + '<div><div class="card"><h2>Track A：AI 客觀規範解讀</h2>'
+    + '<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="runA" '+(r.loading?'disabled':'')+'>產生 Track A 解讀</button></div>'
+    + trackAHTML + '</div>'
+    + '<div class="card"><h2>Track B：占卜師直覺與個案脈絡筆記</h2>'
+    + '<div class="chips" style="margin-bottom:8px">'+tagBtns+'</div>'
+    + '<textarea id="trackB" data-in="ui.reading.trackB" placeholder="記錄直覺、現場觀察與時間軸...">'+esc(r.trackB)+'</textarea>'
+    + '<div class="row" style="margin-top:10px"><button class="btn em sm" data-act="saveCase">'+svg('check',12)+'存檔至個案庫</button><span class="muted small">存檔後個案標記為已完成，並切換至下一位待諮詢客戶</span></div>'
+    + '</div></div></div>'
+    + (ui.drawer? drawerHTML() : '');
+}
+function drawerHTML(){
+  const r = ui.reading;
+  const client = state.clients.find(c=>c.id===ui.activeClientId);
+  const matches = matchCases(r.spread, client?client.topic:'');
+  const list = matches.length ? matches.map(m=>{
+    const c = m.c;
+    return '<div class="match"><div class="row" style="justify-content:space-between"><b>'+esc(c.clientName)+'</b><span class="pct">'+m.pct+'%</span></div>'
+      + '<div class="small muted">'+esc(c.topic)+' / '+esc(c.date)+'</div>'
+      + '<div class="small" style="margin:4px 0">'+(c.cards||[]).map(x=>{const cd=getCard(x); return esc(cd?cd.name:'')+(x.rev?'(逆)':'');}).join('、')+'</div>'
+      + '<button class="btn ghost sm" data-act="citeCase" data-id="'+c.id+'">'+svg('copy',12)+'引用至 Track B</button></div>';
+  }).join('') : '<div class="empty">目前牌陣尚無相似案例</div>';
+  return '<div class="drawer"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0;font-size:17px">RAG 歷史相似案智慧匹配</h2><button class="btn ghost sm" data-act="toggleDrawer">'+svg('x',12)+'</button></div>'
+    + '<div class="small muted" style="margin-bottom:10px">依牌卡與正逆位一致性計算匹配度，議題相同加 10%。</div>'+list+'</div>';
+}
+
+/* ============ 預約客戶管理 ============ */
+function rosterView(){
+  const f = ui.rosterFilter;
+  const rows = state.clients.filter(c=>f==='all'||(f==='active'&&c.status!=='done')||(f==='done'&&c.status==='done'))
+    .sort((a,b)=>a.createdAt-b.createdAt);
+  const statusLabel = {waiting:['待諮詢','var(--amb)'],consulting:['諮詢中','var(--ind)'],done:['已完成','var(--em)']};
+  const body = rows.length ? '<table class="tbl"><thead><tr><th>稱呼</th><th>議題</th><th>預約時間</th><th>聯絡方式</th><th>狀態</th><th></th></tr></thead><tbody>'
+    + rows.map(c=>{
+      const s = statusLabel[c.status]||statusLabel.waiting;
+      return '<tr><td><b>'+esc(c.name)+'</b><div class="small muted">'+esc(c.background||'')+'</div></td><td>'+esc(c.topic)+'</td><td>'+esc(c.date)+' '+esc(c.slot)+'</td><td>'+esc(c.contact)+'</td>'
+      + '<td><span class="badge"><span class="dotc" style="background:'+s[1]+'"></span>'+s[0]+'</span></td>'
+      + '<td class="row">'+(c.status!=='done'?'<button class="btn sm" data-act="loadClient" data-id="'+c.id+'">載入解牌</button>':'')
+      + '<button class="btn ghost sm" data-act="deleteClient" data-id="'+c.id+'">'+svg('trash',12)+'</button></td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="empty">沒有符合條件的客戶</div>';
+  const filters = [['active','全部待處理（待諮詢與諮詢中）'],['all','全部'],['done','已完成']];
+  return '<div class="card"><h2>預約客戶管理</h2><div class="chips" style="margin-bottom:12px">'
+    + filters.map(([k,l])=>'<button class="chip '+(f===k?'on':'')+'" data-act="rosterFilter" data-f="'+k+'">'+l+'</button>').join('')
+    + '</div>'+body+'</div>';
+}
+
+/* ============ RAG 案例庫與驗證日誌 ============ */
+function libItemsHTML(q){
+  const query = (q||'').trim().toLowerCase();
+  const items = state.cases.slice().sort((a,b)=>b.createdAt-a.createdAt).filter(c=>{
+    if(!query) return true;
+    const hay = [c.clientName,c.topic,c.trackB,(c.cards||[]).map(x=>{const cd=getCard(x)||{name:''}; return cd.name+(x.rev?' 逆位':' 正位');}).join(' ')].join(' ').toLowerCase();
+    return hay.includes(query);
+  });
+  if(!items.length) return '<div class="empty">沒有符合的案例</div>';
+  return items.map(c=>'<div class="match"><div class="row" style="justify-content:space-between"><b>'+esc(c.clientName)+'</b>'
+    + (c.verified? '<span class="pct">'+c.accuracy+'%</span>' : '<span class="badge">待驗證</span>')+'</div>'
+    + '<div class="small muted">'+esc(c.topic)+' / '+esc(c.date)+' / '+(c.system==='lenormand'?'雷諾曼':'塔羅')+'</div>'
+    + '<div class="chips" style="margin:6px 0">'+(c.cards||[]).map(x=>{const cd=getCard(x); return '<span class="chip '+(x.rev?'on':'')+'">'+esc(cd?cd.name:'')+(x.rev?' 逆':'')+'</span>';}).join('')+'</div>'
+    + (c.trackA? '<div class="small">'+esc(c.trackA.synthesis||'')+'</div>' : '')
+    + (c.followup? '<div class="small muted" style="margin-top:4px">追蹤：'+esc(c.followup)+'</div>' : '')
+    + '</div>').join('');
+}
+function libraryView(){
+  return '<div class="card"><h2>RAG 案例比對庫</h2>'
+    + '<div class="field"><input type="text" value="'+esc(ui.libQuery)+'" placeholder="搜尋牌名、正位／逆位、議題或案主" data-in="ui.libQuery" data-live="lib"></div>'
+    + '<div id="libList">'+libItemsHTML(ui.libQuery)+'</div></div>';
+}
+function renderLibList(){ const el=document.getElementById('libList'); if(el) el.innerHTML = libItemsHTML(ui.libQuery); }
+
+function logView(){
+  const total = state.cases.length;
+  const verified = state.cases.filter(c=>c.verified);
+  const avg = verified.length ? Math.round(verified.reduce((s,c)=>s+(+c.accuracy||0),0)/verified.length) : 0;
+  const rows = state.cases.slice().sort((a,b)=>b.createdAt-a.createdAt).map(c=>
+    '<tr><td><b>'+esc(c.clientName)+'</b><div class="small muted">'+esc(c.topic)+' / '+esc(c.date)+'</div></td>'
+    + '<td><input type="number" min="0" max="100" value="'+(c.verified?c.accuracy:'')+'" placeholder="0-100" style="width:90px" data-chg="caseAcc" data-id="'+c.id+'"> %</td>'
+    + '<td><input type="text" value="'+esc(c.followup||'')+'" placeholder="追蹤結果" data-chg="caseFollow" data-id="'+c.id+'"></td>'
+    + '<td><div class="small muted">'+(c.lastRemindedAt? '上次回訪：'+new Date(c.lastRemindedAt).toLocaleDateString('zh-TW') : '尚未回訪')+'</div>'
+    + '<button class="btn ghost sm" data-act="lineFollow" data-id="'+c.id+'">模擬 LINE 回訪</button></td></tr>').join('');
+  return '<div class="card"><h2>30 天驗證追蹤日誌</h2>'
+    + '<div class="stats"><div class="stat"><b>'+total+'</b>累積個案數</div><div class="stat"><b>'+avg+'%</b>平均準確率</div><div class="stat"><b>'+verified.length+'</b>已驗證</div></div>'
+    + (rows ? '<table class="tbl"><thead><tr><th>案主</th><th>準確率</th><th>追蹤結果</th><th>回訪</th></tr></thead><tbody>'+rows+'</tbody></table>' : '<div class="empty">尚無案例，完成存檔後會顯示於此</div>')
+    + '</div>';
+}
+
+/* ============ 營運自動化 ============ */
+function opsView(){
+  const s = state.settings;
+  const date = ui.schedDate || todayStr();
+  const eff = slotsFor(date);
+  const ov = state.schedule.overrides[date];
+  const mode = ov ? (ov.closed?'公休':'自訂時段') : '套用常態班表';
+  const busyRows = state.busy.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(b=>
+    '<tr><td>'+esc(b.date)+'</td><td>'+esc(b.start)+' - '+esc(b.end)+'</td><td>'+esc(b.title)+'</td><td>'+(b.source==='booking'?'預約':'手動')+'</td><td><button class="btn ghost sm" data-act="delBusy" data-id="'+b.id+'">'+svg('trash',12)+'</button></td></tr>').join('');
+  return '<div class="card"><h2>營運自動化設定</h2><div id="opsMsg" class="small muted" style="margin-bottom:10px">設定會自動儲存；金鑰僅用於此瀏覽器的 API 呼叫。</div></div>'
+    + '<div class="grid2"><div>'
+    + '<div class="card"><h2>Dify.ai RAG API</h2>'
+    + '<div class="field"><label>Endpoint URL（例：https://api.dify.ai/v1）</label><input type="text" value="'+esc(s.difyEndpoint)+'" data-chg="setting" data-path="state.settings.difyEndpoint"></div>'
+    + '<div class="field"><label>App API Secret Key</label><input type="password" value="'+esc(s.difyKey)+'" data-chg="setting" data-path="state.settings.difyKey"></div>'
+    + '<button class="btn sm" data-act="testDify">連線測試</button></div>'
+    + '<div class="card"><h2>Google AI Studio (Gemini API)</h2>'
+    + '<div class="field"><label>API 金鑰</label><input type="password" value="'+esc(s.geminiKey)+'" data-chg="setting" data-path="state.settings.geminiKey"></div>'
+    + '<button class="btn sm" data-act="testGemini">連線測試</button></div>'
+    + '<div class="card"><h2>每日可諮詢時段排程</h2>'
+    + '<div class="field"><label>常態預設班表（逗號分隔，例：10:00,11:00,19:00）</label><div class="row"><input class="grow" type="text" id="defSlots" value="'+esc(state.schedule.defaults.join(','))+'"><button class="btn sm" data-act="saveDefaults">儲存</button></div></div>'
+    + '<div class="hr"></div>'
+    + '<div class="field"><label>指定日期</label><input type="text" value="'+esc(date)+'" data-chg="schedDate" style="max-width:220px"></div>'
+    + '<div class="small muted" style="margin-bottom:8px">目前狀態：'+mode+'，可用時段：'+(eff.length? eff.join('、') : '無')+'</div>'
+    + '<div class="field"><label>自訂時段（逗號分隔）</label><div class="row"><input class="grow" type="text" id="schedSlots" value="'+esc(eff.join(','))+'"></div></div>'
+    + '<div class="row"><button class="btn sm" data-act="schedSave" data-date="'+date+'">套用自訂時段</button><button class="btn ghost sm" data-act="schedClose" data-date="'+date+'">設為公休</button><button class="btn ghost sm" data-act="schedReset" data-date="'+date+'">還原常態班表</button><button class="btn ghost sm" data-act="schedAsDefault" data-date="'+date+'">套用為常態預設班表</button></div>'
+    + '</div></div>'
+    + '<div><div class="card"><h2>Google 日曆雙向連動（模擬）</h2>'
+    + '<div class="small muted" style="margin-bottom:10px">目前以本機模擬忙碌行程，新增後會即時鎖定客戶端的對應時段。</div>'
+    + '<div class="row" style="margin-bottom:10px"><input type="text" id="busyDate" placeholder="YYYY-MM-DD" style="max-width:150px"><input type="time" id="busyStart" value="09:00" style="max-width:110px"><input type="time" id="busyEnd" value="10:00" style="max-width:110px"></div>'
+    + '<div class="row" style="margin-bottom:10px"><input class="grow" type="text" id="busyTitle" placeholder="行程名稱，例：私人約會"><button class="btn sm" data-act="addBusy">'+svg('plus',12)+'新增忙碌行程</button></div>'
+    + (busyRows ? '<table class="tbl"><thead><tr><th>日期</th><th>時段</th><th>名稱</th><th>來源</th><th></th></tr></thead><tbody>'+busyRows+'</tbody></table>' : '<div class="empty">目前沒有忙碌行程</div>')
+    + '</div></div></div>';
+}
+
+/* ============ 主畫面與登入視窗 ============ */
+function bodyHTML(){
+  if(!ui.loggedIn) return bookingView();
+  switch(ui.tab){
+    case 'portal': return '<div class="small muted" style="margin-bottom:10px">以下為客戶端預約頁預覽</div>' + bookingView();
+    case 'reading': return readingView();
+    case 'roster': return rosterView();
+    case 'library': return libraryView();
+    case 'log': return logView();
+    case 'ops': return opsView();
+  }
+  return '';
+}
+const TABS = [['portal','客戶預約頁預覽'],['reading','雙軌對照解牌區'],['roster','預約客戶管理'],['library','RAG 案例比對庫'],['log','驗證追蹤日誌'],['ops','營運自動化']];
+
+function render(){
+  const root = document.getElementById('app');
+  const header = '<header class="topbar"><div class="topbar-in"><div class="brand"><span class="dot"></span>占卜工作台</div><div>'
+    + (ui.loggedIn
+      ? '<button class="btn ghost sm" data-act="logout">'+svg('out',14)+'登出後台</button>'
+      : '<button class="btn sm" data-act="openLogin">'+svg('lock',14)+'占卜師登入</button>')
+    + '</div></div>'
+    + (ui.loggedIn ? '<nav class="nav">'+TABS.map(([k,l])=>'<button class="'+(ui.tab===k?'on':'')+'" data-act="tab" data-tab="'+k+'">'+l+'</button>').join('')+'</nav>' : '')
+    + '</header>';
+  let modal = '';
+  if(ui.loginOpen){
+    modal = '<div class="overlay" data-act="closeLoginBg"><div class="modal"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0;font-size:17px">占卜師登入</h2><button class="btn ghost sm" data-act="closeLogin">'+svg('x',12)+'</button></div>'
+      + '<div class="field"><label>通行密碼</label><input type="password" value="'+esc(ui.loginPass)+'" data-in="ui.loginPass" id="loginPass"></div>'
+      + (ui.loginErr? '<div class="small" style="color:var(--red);margin-bottom:8px">'+esc(ui.loginErr)+'</div>' : '')
+      + '<button class="btn" data-act="doLogin" style="width:100%;justify-content:center">登入</button></div></div>';
+  }
+  root.innerHTML = header + '<main>' + bodyHTML() + '</main>' + modal;
+  const f = document.getElementById('loginPass');
+  if(f && ui.loginOpen) f.focus();
+}
+
+/* ============ 動作實作 ============ */
+Object.assign(actions, {
+  openLogin(){ ui.loginOpen=true; ui.loginErr=''; render(); },
+  closeLogin(){ ui.loginOpen=false; ui.loginPass=''; render(); },
+  closeLoginBg(el, e){ if(e && e.target===el){ ui.loginOpen=false; ui.loginPass=''; render(); } },
+  doLogin(){
+    if(ui.loginPass===PASSCODE){ ui.loggedIn=true; ui.loginOpen=false; ui.loginPass=''; ui.loginErr=''; ui.tab='portal'; render(); toast('已登入後台'); }
+    else { ui.loginErr='密碼錯誤，請再試一次'; render(); }
+  },
+  logout(){ ui.loggedIn=false; ui.tab='portal'; ui.drawer=false; render(); toast('已登出'); },
+  tab(el){ ui.tab=el.dataset.tab; ui.drawer=false; ui.calOpen=false; render(); },
+  openCal(){
+    const base = normDate(ui.draft.date) || todayStr();
+    const [y,m] = base.split('-').map(Number);
+    ui.cal = {y, m:m-1}; ui.calOpen=true; render();
+  },
+  calClose(){ ui.calOpen=false; render(); },
+  calPrev(){ const d=new Date(ui.cal.y, ui.cal.m-1, 1); ui.cal={y:d.getFullYear(), m:d.getMonth()}; render(); },
+  calNext(){ const d=new Date(ui.cal.y, ui.cal.m+1, 1); ui.cal={y:d.getFullYear(), m:d.getMonth()}; render(); },
+  calToday(){ const n=new Date(); ui.cal={y:n.getFullYear(), m:n.getMonth()}; render(); },
+  pickCal(el){ ui.draft.date = el.dataset.date; ui.draft.slot=null; ui.calOpen=false; render(); },
+  quickDate(el){ ui.draft.date = addDays(todayStr(), +el.dataset.off); ui.draft.slot=null; ui.calOpen=false; render(); },
+  pickSlot(el){ ui.draft.slot = el.dataset.slot; render(); },
+  closeConfirm(){ ui.lastBooking=null; render(); },
+  submitBooking(){
+    const d = ui.draft;
+    if(!d.name.trim()) return toast('請填寫稱呼');
+    if(!d.contact.trim()) return toast('請填寫聯絡方式');
+    if(!d.topic) return toast('請選擇諮詢議題');
+    if(!d.date) return toast('請選擇諮詢日期');
+    if(!d.slot) return toast('請選擇時段');
+    if(slotState(d.date, d.slot)!=='free'){ toast('此時段已不可預約，請重新選擇'); d.slot=null; return render(); }
+    const id = uid();
+    const client = { id, name:d.name.trim(), contact:d.contact.trim(), topic:d.topic, background:d.background.trim(), date:d.date, slot:d.slot, status:'waiting', createdAt:Date.now() };
+    state.clients.push(client);
+    state.busy.push({ id:'bk-'+id, clientId:id, date:d.date, start:d.slot, end:fromMin(toMin(d.slot)+60), title:'占卜諮詢：'+client.name, source:'booking' });
+    save();
+    ui.lastBooking = client;
+    ui.draft = { date:'', slot:null, name:'', contact:'', topic:'', background:'' };
+    render();
+    toast('預約已送出');
+  },
+  saveCase(){
+    const r = ui.reading;
+    if(!r.spread.length) return toast('請先開牌再存檔');
+    const client = state.clients.find(c=>c.id===ui.activeClientId);
+    const topic = client ? client.topic : '其他';
+    state.cases.push({
+      id:uid(), createdAt:Date.now(), date:todayStr(),
+      clientId: client? client.id : null,
+      clientName: client? client.name : '未指定案主',
+      topic, system:r.sys,
+      cards: r.spread.map(s=>({id:s.id, rev:!!s.rev})),
+      trackA: r.trackA ? {synthesis:r.trackA.synthesis, risk:r.trackA.risk} : null,
+      trackB: r.trackB, accuracy:null, verified:false, followup:'', lastRemindedAt:null
+    });
+    if(client){
+      client.status = 'done';
+      state.busy = state.busy.filter(b=>b.clientId!==client.id);
+    }
+    const next = state.clients.filter(c=>c.status==='waiting').sort((a,b)=>a.createdAt-b.createdAt)[0];
+    ui.activeClientId = next ? next.id : null;
+    if(next) next.status = 'consulting';
+    ui.reading = { sys:r.sys, group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' };
+    save(); render();
+    toast(next ? '已存檔，切換至下一位：'+next.name : '已存檔，目前已無待諮詢客戶');
+  },
+  setSys(el){ ui.reading.sys=el.dataset.sys; ui.reading.spread=[]; ui.reading.trackA=null; ui.reading.group='全部'; render(); },
+  setGroup(el){ ui.reading.group=el.dataset.g; render(); },
+  addCard(el){
+    const r = ui.reading;
+    if(r.spread.length>=6) return toast('最多 6 張');
+    if(r.spread.some(s=>s.id===el.dataset.id)) return;
+    r.spread.push({sys:r.sys, id:el.dataset.id, rev:false});
+    r.trackA = null; render();
+  },
+  removeCard(el){ ui.reading.spread = ui.reading.spread.filter(s=>s.id!==el.dataset.id); ui.reading.trackA=null; render(); },
+  toggleRev(el){
+    const s = ui.reading.spread.find(x=>x.id===el.dataset.id);
+    if(s){ s.rev = !s.rev; ui.reading.trackA=null; render(); }
+  },
+  clearSpread(){ ui.reading.spread=[]; ui.reading.trackA=null; render(); },
+  drawRandom(){
+    const r = ui.reading;
+    const pool = DECKS[r.sys].filter(c=>!r.spread.some(s=>s.id===c.id));
+    const need = Math.min(3, 6-r.spread.length, pool.length);
+    if(need<=0) return toast('牌陣已滿或無可用牌');
+    for(let i=0;i<need;i++){
+      const idx = Math.floor(Math.random()*pool.length);
+      const c = pool.splice(idx,1)[0];
+      r.spread.push({sys:r.sys, id:c.id, rev: r.sys==='tarot' ? Math.random()<0.3 : false});
+    }
+    r.trackA=null; render();
+  },
+  runA(){ runAnalysis(); },
+  copyA(){
+    const a = ui.reading.trackA; if(!a) return;
+    const txt = a.cards.join('\n') + '\n綜合：' + a.synthesis + '\n風險：' + a.risk;
+    ui.reading.trackB = (ui.reading.trackB ? ui.reading.trackB + '\n\n' : '') + '[Track A 摘要]\n' + txt;
+    render(); toast('已複製至 Track B');
+  },
+  insertTag(el){
+    const ta = document.getElementById('trackB');
+    const tag = el.dataset.tag + ' ';
+    const pos = ta ? ta.selectionStart : ui.reading.trackB.length;
+    const v = ui.reading.trackB;
+    ui.reading.trackB = v.slice(0,pos) + tag + v.slice(pos);
+    if(ta){ ta.value = ui.reading.trackB; ta.focus(); ta.selectionStart = ta.selectionEnd = pos + tag.length; }
+  },
+  toggleDrawer(){ ui.drawer=!ui.drawer; render(); },
+  citeCase(el){
+    const c = state.cases.find(x=>x.id===el.dataset.id); if(!c) return;
+    const names = (c.cards||[]).map(x=>{const cd=getCard(x); return (cd?cd.name:'')+(x.rev?'逆位':'');}).join('、');
+    ui.reading.trackB = (ui.reading.trackB ? ui.reading.trackB+'\n' : '') + '[RAG 靈感] '+c.clientName+'（'+c.date+'）：'+names+'。'+(c.trackB||'');
+    render(); toast('已引用至 Track B');
+  },
+  rosterFilter(el){ ui.rosterFilter = el.dataset.f; render(); },
+  loadClient(el){
+    const c = state.clients.find(x=>x.id===el.dataset.id); if(!c) return;
+    if(c.status==='waiting') c.status='consulting';
+    ui.activeClientId = c.id;
+    ui.reading = { sys:'tarot', group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' };
+    ui.tab = 'reading'; ui.drawer=false;
+    save(); render(); toast('已載入：'+c.name);
+  },
+  deleteClient(el){
+    if(!confirm('確定刪除此客戶與其預約？')) return;
+    const id = el.dataset.id;
+    state.clients = state.clients.filter(c=>c.id!==id);
+    state.busy = state.busy.filter(b=>b.clientId!==id);
+    if(ui.activeClientId===id) ui.activeClientId=null;
+    save(); render();
+  },
+  lineFollow(el){
+    const c = state.cases.find(x=>x.id===el.dataset.id); if(!c) return;
+    const msg = '您好，這是占卜諮詢的後續追蹤，想了解近期情況是否與當時的解讀相符，歡迎回覆您的感受。';
+    c.lastRemindedAt = Date.now(); save();
+    if(navigator.clipboard) navigator.clipboard.writeText(msg).catch(()=>{});
+    render(); toast('已建立回訪紀錄，訊息範本已複製');
+  },
+  addBusy(){
+    const date = normDate(document.getElementById('busyDate').value);
+    const start = document.getElementById('busyStart').value;
+    const end = document.getElementById('busyEnd').value;
+    const title = document.getElementById('busyTitle').value.trim() || '私人行程';
+    if(!date) return toast('日期格式不正確');
+    if(!isTime(start)||!isTime(end)||toMin(end)<=toMin(start)) return toast('時間區間不正確');
+    state.busy.push({id:uid(), date, start, end, title, source:'manual'});
+    save(); render(); toast('已新增忙碌行程');
+  },
+  delBusy(el){ state.busy = state.busy.filter(b=>b.id!==el.dataset.id); save(); render(); },
+  testDify(){ testConn('Dify', async()=>{ await callDify('連線測試，請回覆 OK'); }); },
+  testGemini(){ testConn('Gemini', async()=>{ await callGemini('連線測試，請回覆 OK'); }); },
+  saveDefaults(){
+    const list = document.getElementById('defSlots').value.split(',').map(s=>s.trim()).filter(isTime);
+    if(!list.length) return toast('請輸入正確格式，例如 10:00,11:00');
+    state.schedule.defaults = [...new Set(list)].sort();
+    save(); render(); toast('已儲存常態班表');
+  },
+  schedSave(el){
+    const list = document.getElementById('schedSlots').value.split(',').map(s=>s.trim()).filter(isTime);
+    if(!list.length) return toast('請輸入正確格式');
+    state.schedule.overrides[el.dataset.date] = { closed:false, slots:[...new Set(list)].sort() };
+    save(); render(); toast('已套用自訂時段');
+  },
+  schedClose(el){ state.schedule.overrides[el.dataset.date] = { closed:true, slots:[] }; save(); render(); toast('已設為公休'); },
+  schedReset(el){ delete state.schedule.overrides[el.dataset.date]; save(); render(); toast('已還原常態班表'); },
+  schedAsDefault(el){
+    const eff = slotsFor(el.dataset.date);
+    if(!eff.length) return toast('該日無時段可套用');
+    state.schedule.defaults = eff; save(); render(); toast('已套用為常態預設班表');
+  }
+});
+
+async function testConn(name, fn){
+  const msg = document.getElementById('opsMsg');
+  if(msg) msg.textContent = name+' 連線測試中...';
+  try{ await fn(); if(msg) msg.textContent = name+' 連線成功'; toast(name+' 連線成功'); }
+  catch(e){ if(msg) msg.textContent = name+' 連線失敗：'+e.message+'（可能為金鑰錯誤或瀏覽器 CORS 限制）'; }
+}
+
+/* ============ 事件委派 ============ */
+document.addEventListener('click', e=>{
+  if(e.target.classList && e.target.classList.contains('overlay')){
+    actions.closeLoginBg(e.target, e); return;
+  }
+  const t = e.target.closest('[data-act]');
+  if(!t) return;
+  const fn = actions[t.dataset.act];
+  if(fn) fn(t, e);
+});
+document.addEventListener('input', e=>{
+  const el = e.target;
+  const path = el.dataset.in;
+  if(!path) return;
+  setPath(path, el.value);
+  if(el.dataset.live==='lib') renderLibList();
+});
+document.addEventListener('change', e=>{
+  const el = e.target;
+  const fn = el.dataset.chg;
+  if(!fn) return;
+  if(fn==='draftDate'){
+    const n = normDate(el.value);
+    if(!n && el.value.trim()) toast('日期格式不正確，請輸入 YYYY-MM-DD');
+    ui.draft.date = n || ''; ui.draft.slot = null; render();
+  } else if(fn==='draftTopic'){
+    ui.draft.topic = el.value;
+  } else if(fn==='setting'){
+    setPath(el.dataset.path, el.value.trim()); save();
+  } else if(fn==='schedDate'){
+    const n = normDate(el.value); if(n){ ui.schedDate = n; render(); } else toast('日期格式不正確');
+  } else if(fn==='caseAcc'){
+    const c = state.cases.find(x=>x.id===el.dataset.id); if(!c) return;
+    const v = el.value === '' ? null : Math.max(0, Math.min(100, Math.round(+el.value)));
+    if(v===null){ c.verified=false; c.accuracy=null; } else { c.accuracy=v; c.verified=true; }
+    save(); render();
+  } else if(fn==='caseFollow'){
+    const c = state.cases.find(x=>x.id===el.dataset.id); if(!c) return;
+    c.followup = el.value; save();
+  }
+});
+function setPath(path, value){
+  const roots = { ui, state };
+  const parts = path.split('.');
+  let obj = roots[parts[0]];
+  for(let i=1;i<parts.length-1;i++){ obj = obj[parts[i]]; if(obj==null) return; }
+  obj[parts[parts.length-1]] = value;
+}
+
+/* 點擊日曆以外區域時關閉日曆 */
+document.addEventListener('mousedown', e=>{
+  if(!ui.calOpen) return;
+  if(e.target.closest('.calpop') || e.target.closest('[data-act="openCal"]')) return;
+  if(e.target.closest('#app')){
+    ui.calOpen=false; render();
+  }
+});
+
+/* ============ 啟動 ============ */
+initSync();
+render();
+</script>
+</body>
 </html>
