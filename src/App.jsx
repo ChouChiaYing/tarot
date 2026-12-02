@@ -1,349 +1,529 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 // ==========================================
-// INLINE SVG ICONS (Zero Unicode/Emoji Garble Guarantee)
+// 1. CONSTANTS & MOCK INITIAL DATA
 // ==========================================
-const Icon = ({ children, className = "w-4 h-4", ...props }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-    {...props}
-  >
-    {children}
-  </svg>
-);
 
-const CalendarIcon = (props) => (
-  <Icon {...props}>
-    <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-    <line x1="16" x2="16" y1="2" y2="6" />
-    <line x1="8" x2="8" y1="2" y2="6" />
-    <line x1="3" x2="21" y1="10" y2="10" />
-  </Icon>
-);
+const TAROT_CARDS = [
+  // Major Arcana (22)
+  { id: 't-0', name: '0 愚者 (The Fool)', type: 'Major', element: '風' },
+  { id: 't-1', name: 'I 魔術師 (The Magician)', type: 'Major', element: '風' },
+  { id: 't-2', name: 'II 女祭司 (The High Priestess)', type: 'Major', element: '水' },
+  { id: 't-3', name: 'III 皇后 (The Empress)', type: 'Major', element: '金' },
+  { id: 't-4', name: 'IV 皇帝 (The Emperor)', type: 'Major', element: '火' },
+  { id: 't-5', name: 'V 教皇 (The Hierophant)', type: 'Major', element: '土' },
+  { id: 't-6', name: 'VI 戀人 (The Lovers)', type: 'Major', element: '風' },
+  { id: 't-7', name: 'VII 戰車 (The Chariot)', type: 'Major', element: '水' },
+  { id: 't-8', name: 'VIII 力量 (Strength)', type: 'Major', element: '火' },
+  { id: 't-9', name: 'IX 隱者 (The Hermit)', type: 'Major', element: '土' },
+  { id: 't-10', name: 'X 命運之輪 (Wheel of Fortune)', type: 'Major', element: '火' },
+  { id: 't-11', name: 'XI 正義 (Justice)', type: 'Major', element: '風' },
+  { id: 't-12', name: 'XII 吊人 (The Hanged Man)', type: 'Major', element: '水' },
+  { id: 't-13', name: 'XIII 死神 (Death)', type: 'Major', element: '水' },
+  { id: 't-14', name: 'XIV 節制 (Temperance)', type: 'Major', element: '火' },
+  { id: 't-15', name: 'XV 惡魔 (The Devil)', type: 'Major', element: '土' },
+  { id: 't-16', name: 'XVI 塔 (The Tower)', type: 'Major', element: '火' },
+  { id: 't-17', name: 'XVII 星星 (The Star)', type: 'Major', element: '風' },
+  { id: 't-18', name: 'XVIII 月亮 (The Moon)', type: 'Major', element: '水' },
+  { id: 't-19', name: 'XIX 太陽 (The Sun)', type: 'Major', element: '火' },
+  { id: 't-20', name: 'XX 審判 (Judgement)', type: 'Major', element: '火' },
+  { id: 't-21', name: 'XXI 世界 (The World)', type: 'Major', element: '土' },
 
-const Sparkles = (props) => (
-  <Icon {...props}>
-    <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
-    <path d="M5 3v4" />
-    <path d="M19 17v4" />
-    <path d="M3 5h4" />
-    <path d="M17 19h4" />
-  </Icon>
-);
+  // Wands (14)
+  { id: 'w-1', name: '權杖 Ace', type: 'Wands', element: '火' },
+  { id: 'w-2', name: '權杖 2', type: 'Wands', element: '火' },
+  { id: 'w-3', name: '權杖 3', type: 'Wands', element: '火' },
+  { id: 'w-4', name: '權杖 4', type: 'Wands', element: '火' },
+  { id: 'w-5', name: '權杖 5', type: 'Wands', element: '火' },
+  { id: 'w-6', name: '權杖 6', type: 'Wands', element: '火' },
+  { id: 'w-7', name: '權杖 7', type: 'Wands', element: '火' },
+  { id: 'w-8', name: '權杖 8', type: 'Wands', element: '火' },
+  { id: 'w-9', name: '權杖 9', type: 'Wands', element: '火' },
+  { id: 'w-10', name: '權杖 10', type: 'Wands', element: '火' },
+  { id: 'w-11', name: '權杖侍從', type: 'Wands', element: '火' },
+  { id: 'w-12', name: '權杖騎士', type: 'Wands', element: '火' },
+  { id: 'w-13', name: '權杖皇后', type: 'Wands', element: '火' },
+  { id: 'w-14', name: '權杖國王', type: 'Wands', element: '火' },
 
-const BookOpen = (props) => (
-  <Icon {...props}>
-    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
-    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
-  </Icon>
-);
+  // Cups (14)
+  { id: 'c-1', name: '聖杯 Ace', type: 'Cups', element: '水' },
+  { id: 'c-2', name: '聖杯 2', type: 'Cups', element: '水' },
+  { id: 'c-3', name: '聖杯 3', type: 'Cups', element: '水' },
+  { id: 'c-4', name: '聖杯 4', type: 'Cups', element: '水' },
+  { id: 'c-5', name: '聖杯 5', type: 'Cups', element: '水' },
+  { id: 'c-6', name: '聖杯 6', type: 'Cups', element: '水' },
+  { id: 'c-7', name: '聖杯 7', type: 'Cups', element: '水' },
+  { id: 'c-8', name: '聖杯 8', type: 'Cups', element: '水' },
+  { id: 'c-9', name: '聖杯 9', type: 'Cups', element: '水' },
+  { id: 'c-10', name: '聖杯 10', type: 'Cups', element: '水' },
+  { id: 'c-11', name: '聖杯侍從', type: 'Cups', element: '水' },
+  { id: 'c-12', name: '聖杯騎士', type: 'Cups', element: '水' },
+  { id: 'c-13', name: '聖杯皇后', type: 'Cups', element: '水' },
+  { id: 'c-14', name: '聖杯國王', type: 'Cups', element: '水' },
 
-const Users = (props) => (
-  <Icon {...props}>
-    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-    <circle cx="9" cy="7" r="4" />
-    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-  </Icon>
-);
+  // Swords (14)
+  { id: 's-1', name: '寶劍 Ace', type: 'Swords', element: '風' },
+  { id: 's-2', name: '寶劍 2', type: 'Swords', element: '風' },
+  { id: 's-3', name: '寶劍 3', type: 'Swords', element: '風' },
+  { id: 's-4', name: '寶劍 4', type: 'Swords', element: '風' },
+  { id: 's-5', name: '寶劍 5', type: 'Swords', element: '風' },
+  { id: 's-6', name: '寶劍 6', type: 'Swords', element: '風' },
+  { id: 's-7', name: '寶劍 7', type: 'Swords', element: '風' },
+  { id: 's-8', name: '寶劍 8', type: 'Swords', element: '風' },
+  { id: 's-9', name: '寶劍 9', type: 'Swords', element: '風' },
+  { id: 's-10', name: '寶劍 10', type: 'Swords', element: '風' },
+  { id: 's-11', name: '寶劍侍從', type: 'Swords', element: '風' },
+  { id: 's-12', name: '寶劍騎士', type: 'Swords', element: '風' },
+  { id: 's-13', name: '寶劍皇后', type: 'Swords', element: '風' },
+  { id: 's-14', name: '寶劍國王', type: 'Swords', element: '風' },
 
-const CheckCircle2 = (props) => (
-  <Icon {...props}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="m9 12 2 2 4-4" />
-  </Icon>
-);
+  // Pentacles (14)
+  { id: 'p-1', name: '錢幣 Ace', type: 'Pentacles', element: '土' },
+  { id: 'p-2', name: '錢幣 2', type: 'Pentacles', element: '土' },
+  { id: 'p-3', name: '錢幣 3', type: 'Pentacles', element: '土' },
+  { id: 'p-4', name: '錢幣 4', type: 'Pentacles', element: '土' },
+  { id: 'p-5', name: '錢幣 5', type: 'Pentacles', element: '土' },
+  { id: 'p-6', name: '錢幣 6', type: 'Pentacles', element: '土' },
+  { id: 'p-7', name: '錢幣 7', type: 'Pentacles', element: '土' },
+  { id: 'p-8', name: '錢幣 8', type: 'Pentacles', element: '土' },
+  { id: 'p-9', name: '錢幣 9', type: 'Pentacles', element: '土' },
+  { id: 'p-10', name: '錢幣 10', type: 'Pentacles', element: '土' },
+  { id: 'p-11', name: '錢幣侍從', type: 'Pentacles', element: '土' },
+  { id: 'p-12', name: '錢幣騎士', type: 'Pentacles', element: '土' },
+  { id: 'p-13', name: '錢幣皇后', type: 'Pentacles', element: '土' },
+  { id: 'p-14', name: '錢幣國王', type: 'Pentacles', element: '土' },
+];
 
-const Clock = (props) => (
-  <Icon {...props}>
-    <circle cx="12" cy="12" r="10" />
-    <polyline points="12 6 12 12 16 14" />
-  </Icon>
-);
+const LENORMAND_CARDS = [
+  { id: 'l-1', name: '1 騎士 (Rider)' }, { id: 'l-2', name: '2 幸運草 (Clover)' },
+  { id: 'l-3', name: '3 船 (Ship)' }, { id: 'l-4', name: '4 房子 (House)' },
+  { id: 'l-5', name: '5 樹 (Tree)' }, { id: 'l-6', name: '6 雲 (Clouds)' },
+  { id: 'l-7', name: '7 蛇 (Snake)' }, { id: 'l-8', name: '8 棺材 (Coffin)' },
+  { id: 'l-9', name: '9 花束 (Bouquet)' }, { id: 'l-10', name: '10 鐮刀 (Scythe)' },
+  { id: 'l-11', name: '11 鞭子 (Whip)' }, { id: 'l-12', name: '12 鳥 (Birds)' },
+  { id: 'l-13', name: '13 孩子 (Child)' }, { id: 'l-14', name: '14 狐狸 (Fox)' },
+  { id: 'l-15', name: '15 熊 (Bear)' }, { id: 'l-16', name: '16 星星 (Stars)' },
+  { id: 'l-17', name: '17 鸛鳥 (Stork)' }, { id: 'l-18', name: '18 狗 (Dog)' },
+  { id: 'l-19', name: '19 塔 (Tower)' }, { id: 'l-20', name: '20 花園 (Garden)' },
+  { id: 'l-21', name: '21 山 (Mountain)' }, { id: 'l-22', name: '22 交叉路 (Crossroads)' },
+  { id: 'l-23', name: '23 老鼠 (Mice)' }, { id: 'l-24', name: '24 心 (Heart)' },
+  { id: 'l-25', name: '25 戒指 (Ring)' }, { id: 'l-26', name: '26 書 (Book)' },
+  { id: 'l-27', name: '27 信 (Letter)' }, { id: 'l-28', name: '28 男人 (Man)' },
+  { id: 'l-29', name: '29 女人 (Woman)' }, { id: 'l-30', name: '30 百合 (Lily)' },
+  { id: 'l-31', name: '31 太陽 (Sun)' }, { id: 'l-32', name: '32 月亮 (Moon)' },
+  { id: 'l-33', name: '33 鑰匙 (Key)' }, { id: 'l-34', name: '34 魚 (Fish)' },
+  { id: 'l-35', name: '35 錨 (Anchor)' }, { id: 'l-36', name: '36 十字架 (Cross)' },
+];
 
-const Settings = (props) => (
-  <Icon {...props}>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-  </Icon>
-);
+const DEFAULT_SCHEDULE_SLOTS = [
+  '09:00 - 10:00', '10:00 - 11:00', '11:00 - 12:00',
+  '14:00 - 15:00', '15:00 - 16:00', '16:00 - 17:00',
+  '19:00 - 20:00', '20:00 - 21:00', '21:00 - 22:00'
+];
 
-const Search = (props) => (
-  <Icon {...props}>
-    <circle cx="11" cy="11" r="8" />
-    <path d="m21 21-4.3-4.3" />
-  </Icon>
-);
+const INITIAL_CLIENTS = [
+  {
+    id: 'C20261124-01',
+    name: '陳小姐',
+    contact: 'LINE: chen_spirit',
+    category: '感情與關係',
+    date: '2026-11-24',
+    slot: '14:00 - 15:00',
+    background: '考慮是否與交往三年的對象進入婚姻，或是先專注海外職涯發展。',
+    status: '待諮詢',
+    createdAt: '2026-11-24 09:30'
+  },
+  {
+    id: 'C20261124-02',
+    name: '林先生',
+    contact: '0912-345-678',
+    category: '事業與轉職',
+    date: '2026-11-24',
+    slot: '16:00 - 17:00',
+    background: '收到外商科技公司 Offer，但原公司準備升任小組長，面臨抉擇。',
+    status: '待諮詢',
+    createdAt: '2026-11-24 10:15'
+  },
+  {
+    id: 'C20261120-01',
+    name: '張先生',
+    contact: 'LINE: alex_chang',
+    category: '財運與決策',
+    date: '2026-11-20',
+    slot: '19:00 - 20:00',
+    background: '評估是否合夥投資連鎖餐飲品牌。',
+    status: '已完成',
+    createdAt: '2026-11-19 14:20'
+  }
+];
 
-const Plus = (props) => (
-  <Icon {...props}>
-    <path d="M5 12h14" />
-    <path d="M12 5v14" />
-  </Icon>
-);
+const INITIAL_CASES = [
+  {
+    id: 'CASE-2026-088',
+    date: '2026-10-15',
+    clientName: '張先生 (匿名)',
+    category: '財運與決策',
+    spreadType: '塔羅牌',
+    drawnCards: [
+      { name: 'IX 隱者 (The Hermit)', position: '正位' },
+      { name: '寶劍 7', position: '逆位' },
+      { name: '錢幣 4', position: '正位' }
+    ],
+    trackA: '【1. 個牌正逆位能量分析】\n隱者正位代表需要審慎評估與內部查核；寶劍七逆位提示過往隱藏的財務漏洞或不透明合約即將浮牌；錢幣四正位強調當前應守成而非過度擴張。\n\n【2. 牌陣綜合邏輯與導向】\n此牌陣顯示合作對象財務狀況可能存在未披露資訊，宜先進行詳細盡職調查。\n\n【3. 風險提示與行動建議】\n延後簽約，要求對方提供完整財務報表。',
+    trackB: '[現場觀察] 案主情緒較急切，對合夥人非常信任但未看過實際帳冊。\n[能量警訊] 寶劍七逆位暗示資訊不對稱風險高。\n[時間軸] 建議未來 45 天內暫緩資金投入。',
+    verificationDays: 30,
+    accuracyScore: 92,
+    outcome: '案主查帳後發現合夥人確實有未結清債務，成功規避重大財務風險。',
+    status: '已驗證',
+    followUpSent: true
+  },
+  {
+    id: 'CASE-2026-075',
+    date: '2026-10-02',
+    clientName: '王小姐 (匿名)',
+    category: '感情與關係',
+    spreadType: '塔羅牌',
+    drawnCards: [
+      { name: '聖杯 2', position: '正位' },
+      { name: '權杖 3', position: '正位' },
+      { name: 'X 命運之輪 (Wheel of Fortune)', position: '正位' }
+    ],
+    trackA: '【1. 個牌正逆位能量分析】\n聖杯二正位象徵情感共鳴與對等溝通；權杖三正位代表遠景規劃與共同目標；命運之輪正位提示關係迎來正向轉折與突破。\n\n【2. 牌陣綜合邏輯與導向】\n雙方關係基礎紮實，未來三個月有機會達成共識並規劃下一步。\n\n【3. 風險提示與行動建議】\n保持開放溝通，主動表達內心真實訴求。',
+    trackB: '[直覺畫面] 溫暖的日光，雙方站立於視野開闊的高臺。\n[現場觀察] 案主提到對方近期頻繁討論未來的住處選擇。',
+    verificationDays: 30,
+    accuracyScore: 95,
+    outcome: '雙方於 11 月初正式訂婚，驗證準確度極高。',
+    status: '已驗證',
+    followUpSent: true
+  }
+];
 
-const X = (props) => (
-  <Icon {...props}>
-    <path d="M18 6 6 18" />
-    <path d="m6 6 12 12" />
-  </Icon>
-);
+const INITIAL_GCAL_BUSY = [
+  { id: 'GCAL-001', date: '2026-11-24', slot: '10:00 - 11:00', title: '占卜師團隊研討會', type: '私人行程' },
+  { id: 'GCAL-002', date: '2026-11-24', slot: '14:00 - 15:00', title: '客戶預約 - 陳小姐', type: '客戶預約' },
+  { id: 'GCAL-003', date: '2026-11-24', slot: '16:00 - 17:00', title: '客戶預約 - 林先生', type: '客戶預約' }
+];
 
-const ChevronRight = (props) => (
-  <Icon {...props}>
-    <path d="m9 18 6-6-6-6" />
-  </Icon>
-);
+const INITIAL_API_CONFIG = {
+  difyEnabled: false,
+  difyEndpoint: 'https://api.dify.ai/v1/chat-messages',
+  difyKey: '',
+  geminiKey: ''
+};
 
-const ChevronLeft = (props) => (
-  <Icon {...props}>
-    <path d="m15 18-6-6 6-6" />
-  </Icon>
-);
+// ==========================================
+// 2. HELPER UTILITIES
+// ==========================================
 
-const Zap = (props) => (
-  <Icon {...props}>
-    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-  </Icon>
-);
-
-const AlertTriangle = (props) => (
-  <Icon {...props}>
-    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-    <path d="M12 9v4" />
-    <path d="M12 17h.01" />
-  </Icon>
-);
-
-const Copy = (props) => (
-  <Icon {...props}>
-    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-  </Icon>
-);
-
-const Layers = (props) => (
-  <Icon {...props}>
-    <polygon points="12 2 2 7 12 12 22 7 12 2" />
-    <polyline points="2 17 12 22 22 17" />
-    <polyline points="2 12 12 17 22 12" />
-  </Icon>
-);
-
-const Compass = (props) => (
-  <Icon {...props}>
-    <circle cx="12" cy="12" r="10" />
-    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-  </Icon>
-);
-
-const ArrowUp = (props) => (
-  <Icon {...props}>
-    <path d="m5 12 7-7 7 7" />
-    <path d="M12 19V5" />
-  </Icon>
-);
-
-const RefreshCw = (props) => (
-  <Icon {...props}>
-    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-    <path d="M21 3v5h-5" />
-    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-    <path d="M8 16H3v5" />
-  </Icon>
-);
-
-const Send = (props) => (
-  <Icon {...props}>
-    <path d="m22 2-7 20-4-9-9-4Z" />
-    <path d="M22 2 11 13" />
-  </Icon>
-);
-
-const Sliders = (props) => (
-  <Icon {...props}>
-    <line x1="4" x2="4" y1="21" y2="14" />
-    <line x1="4" x2="4" y1="10" y2="3" />
-    <line x1="12" x2="12" y1="21" y2="12" />
-    <line x1="12" x2="12" y1="8" y2="3" />
-    <line x1="20" x2="20" y1="21" y2="16" />
-    <line x1="20" x2="20" y1="12" y2="3" />
-    <line x1="2" x2="6" y1="14" y2="14" />
-    <line x1="10" x2="14" y1="8" y2="8" />
-    <line x1="18" x2="22" y1="16" y2="16" />
-  </Icon>
-);
-
-const HelpCircle = (props) => (
-  <Icon {...props}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-    <path d="M12 17h.01" />
-  </Icon>
-);
-
-const Database = (props) => (
-  <Icon {...props}>
-    <ellipse cx="12" cy="5" rx="9" ry="3" />
-    <path d="M3 5V19A9 3 0 0 0 21 19V5" />
-    <path d="M3 12A9 3 0 0 0 21 12" />
-  </Icon>
-);
-
-const MessageSquare = (props) => (
-  <Icon {...props}>
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-  </Icon>
-);
-
-const Bot = (props) => (
-  <Icon {...props}>
-    <path d="M12 8V4H8" />
-    <rect width="16" height="12" x="4" y="8" rx="2" />
-    <path d="M2 14h2" />
-    <path d="M20 14h2" />
-    <path d="M15 13v2" />
-    <path d="M9 13v2" />
-  </Icon>
-);
-
-// Dynamic local date helper (YYYY-MM-DD based on user's real-time clock)
-const getLocalDateOffset = (daysOffset = 0) => {
+const getTodayString = () => {
   const d = new Date();
-  d.setDate(d.getDate() + daysOffset);
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 };
 
-// Custom Interactive Calendar Popover + Direct Text Input Component
-const HybridDateInput = ({ value, onChange, buttonLabel = "日曆挑選", compact = false }) => {
-  const [open, setOpen] = useState(false);
+const getRelativeDateString = (offsetDays) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
-  const parseInitialYearMonth = () => {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      const [y, m] = value.split('-').map(Number);
-      return { year: y, month: m - 1 };
-    }
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() };
+const normalizeDateFormat = (str) => {
+  if (!str) return getTodayString();
+  const cleaned = str.replace(/\//g, '-').trim();
+  return cleaned;
+};
+
+// Pure Offline AI Logic Generator
+const generateOfflineAIAnalysis = (drawnCards, issue, background) => {
+  if (!drawnCards || drawnCards.length === 0) {
+    return '【離線智慧備援解析引擎提示】\n請先選擇至少一張牌卡進行牌陣解析。';
+  }
+
+  let text1 = '【1. 個牌正逆位能量分析】\n';
+  drawnCards.forEach((c, idx) => {
+    const isReversed = c.position === '逆位';
+    text1 += `[牌卡 ${idx + 1}: ${c.name} (${c.position})]\n`;
+    text1 += `  - 核心能量：${c.name}在${c.position}呈現${isReversed ? '內部轉化與阻礙修正' : '顯化展現與順遂引導'}姿態。\n`;
+    text1 += `  - 議題連結：方針直指案主在「${issue}」上的當前狀態。\n`;
+  });
+
+  const reversedCount = drawnCards.filter(c => c.position === '逆位').length;
+  const uprightCount = drawnCards.length - reversedCount;
+
+  let text2 = '\n【2. 牌陣綜合邏輯與導向】\n';
+  text2 += `當前牌陣由 ${uprightCount} 張正位與 ${reversedCount} 張逆位組成。`;
+  if (reversedCount > uprightCount) {
+    text2 += '逆位牌比例較高，顯示該議題目前處於潛伏期、認知落差或轉型過渡階段，需要先進行內在調整而非盲目躁進。';
+  } else {
+    text2 += '正位牌占主導地位，代表外在環境與行動時機已具備相當基礎，可積極推進既定規劃。';
+  }
+  if (background) {
+    text2 += `\n結合案主背景簡述：「${background}」，牌陣顯化出此局面的關鍵重點在於資訊通透與邊界維護。`;
+  }
+
+  let text3 = '\n\n【3. 風險提示與行動建議】\n';
+  text3 += `針對「${issue}」議題：\n`;
+  text3 += '1. 保持冷靜客觀：避免盲從單一訊息，建議於重大決策前落實二次查核。\n';
+  text3 += '2. 時間節奏：未來 30 天內宜穩紮穩打，注意各項約定事項的實質履行。';
+
+  return text1 + text2 + text3;
+};
+
+// ==========================================
+// 3. INLINE SVG ICONS
+// ==========================================
+
+const SvgIcon = ({ name, className = "w-5 h-5" }) => {
+  const icons = {
+    crystal: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 2L4 9l8 13 8-13-8-7zM12 2v20" />
+      </svg>
+    ),
+    calendar: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    ),
+    clock: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
+    user: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+      </svg>
+    ),
+    book: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+      </svg>
+    ),
+    sparkles: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+      </svg>
+    ),
+    gear: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+    ),
+    search: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+    ),
+    check: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+      </svg>
+    ),
+    plus: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+      </svg>
+    ),
+    trash: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+      </svg>
+    ),
+    copy: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+      </svg>
+    ),
+    lock: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+      </svg>
+    ),
+    close: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+      </svg>
+    ),
+    leftArrow: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+      </svg>
+    ),
+    rightArrow: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+      </svg>
+    ),
+    send: (
+      <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+      </svg>
+    )
   };
 
-  const [viewYM, setViewYM] = useState(parseInitialYearMonth);
+  return icons[name] || null;
+};
+
+// ==========================================
+// 4. HYBRID DATE INPUT COMPONENT
+// ==========================================
+
+const HybridDateInput = ({ value, onChange }) => {
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [viewDate, setViewDate] = useState(() => {
+    const d = value ? new Date(value) : new Date();
+    return isNaN(d.getTime()) ? new Date() : d;
+  });
+  const popoverRef = useRef(null);
 
   useEffect(() => {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      const [y, m] = value.split('-').map(Number);
-      setViewYM({ year: y, month: m - 1 });
-    }
-  }, [value]);
+    const handleClickOutside = (e) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
+        setShowCalendar(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
-  const handleManualChange = (e) => {
-    const raw = e.target.value;
-    const cleaned = raw.trim().replace(/\//g, '-');
-    if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(cleaned)) {
-      const [y, m, d] = cleaned.split('-');
-      onChange(`${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`);
-    } else {
-      onChange(raw);
-    }
+  const handleInputChange = (e) => {
+    const val = e.target.value;
+    const normalized = normalizeDateFormat(val);
+    onChange(normalized);
   };
 
-  const daysInMonth = new Date(viewYM.year, viewYM.month + 1, 0).getDate();
-  const firstDayOfWeek = new Date(viewYM.year, viewYM.month, 1).getDay();
-
-  const goPrevMonth = () => {
-    setViewYM(prev =>
-      prev.month === 0 ? { year: prev.year - 1, month: 11 } : { year: prev.year, month: prev.month - 1 }
-    );
+  const handlePreset = (offset) => {
+    const targetDate = getRelativeDateString(offset);
+    onChange(targetDate);
+    setViewDate(new Date(targetDate));
   };
 
-  const goNextMonth = () => {
-    setViewYM(prev =>
-      prev.month === 11 ? { year: prev.year + 1, month: 0 } : { year: prev.year, month: prev.month + 1 }
-    );
+  const changeMonth = (delta) => {
+    const next = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1);
+    setViewDate(next);
+  };
+
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth();
+
+  const firstDayIndex = new Date(year, month, 1).getDay();
+  const totalDays = new Date(year, month + 1, 0).getDate();
+
+  const daysArray = [];
+  for (let i = 0; i < firstDayIndex; i++) {
+    daysArray.push(null);
+  }
+  for (let d = 1; d <= totalDays; d++) {
+    daysArray.push(d);
+  }
+
+  const selectDay = (dNum) => {
+    if (!dNum) return;
+    const mStr = String(month + 1).padStart(2, '0');
+    const dStr = String(dNum).padStart(2, '0');
+    const formatted = `${year}-${mStr}-${dStr}`;
+    onChange(formatted);
+    setShowCalendar(false);
   };
 
   return (
-    <div className="relative flex items-center gap-1.5 w-full">
-      <input
-        type="text"
-        value={value}
-        onChange={handleManualChange}
-        placeholder="YYYY-MM-DD"
-        className={`flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl text-slate-100 font-mono focus:outline-none focus:border-indigo-500 ${
-          compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2.5 text-sm'
-        }`}
-      />
-      <button
-        type="button"
-        onClick={() => setOpen(prev => !prev)}
-        className={`bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl font-bold shrink-0 transition-all inline-flex items-center gap-1.5 ${
-          compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2.5 text-xs'
-        }`}
-      >
-        <CalendarIcon className="w-3.5 h-3.5 text-indigo-400" />
-        {buttonLabel && <span>{buttonLabel}</span>}
-      </button>
+    <div className="relative w-full" ref={popoverRef}>
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div className="relative flex-1">
+          <input
+            type="text"
+            value={value}
+            onChange={handleInputChange}
+            placeholder="YYYY-MM-DD"
+            className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 text-sm"
+          />
+          <button
+            type="button"
+            onClick={() => setShowCalendar(!showCalendar)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-400 p-1 transition"
+          >
+            <SvgIcon name="calendar" className="w-4 h-4" />
+          </button>
+        </div>
 
-      {open && (
-        <div className="absolute right-0 top-full mt-2 z-50 w-72 bg-slate-900 border border-indigo-500/40 rounded-2xl p-3.5 shadow-2xl space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => handlePreset(0)}
+            className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded border border-slate-700 transition"
+          >
+            今天
+          </button>
+          <button
+            type="button"
+            onClick={() => handlePreset(1)}
+            className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded border border-slate-700 transition"
+          >
+            明天
+          </button>
+          <button
+            type="button"
+            onClick={() => handlePreset(2)}
+            className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded border border-slate-700 transition"
+          >
+            後天
+          </button>
+        </div>
+      </div>
+
+      {showCalendar && (
+        <div className="absolute left-0 top-full mt-2 z-50 w-72 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3">
+          <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
             <button
               type="button"
-              onClick={goPrevMonth}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"
-              title="上個月"
+              onClick={() => changeMonth(-1)}
+              className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-slate-200 text-xs"
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
+              上月
             </button>
-            <span className="text-xs font-bold text-slate-100 font-mono">
-              {viewYM.year} 年 {String(viewYM.month + 1).padStart(2, '0')} 月
-            </span>
+            <div className="text-sm font-semibold text-indigo-300">
+              {year} 年 {month + 1} 月
+            </div>
             <button
               type="button"
-              onClick={goNextMonth}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold"
-              title="下個月"
+              onClick={() => changeMonth(1)}
+              className="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-slate-200 text-xs"
             >
-              <ChevronRight className="w-3.5 h-3.5" />
+              下月
             </button>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
-            {['日', '一', '二', '三', '四', '五', '六'].map(d => (
-              <div key={d} className="py-1">{d}</div>
-            ))}
+          <div className="grid grid-cols-7 gap-1 text-center text-xs text-slate-400 mb-1 font-medium">
+            <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1 text-center">
-            {Array.from({ length: firstDayOfWeek }).map((_, idx) => (
-              <div key={`empty-${idx}`} />
-            ))}
-            {Array.from({ length: daysInMonth }).map((_, idx) => {
-              const dayNum = idx + 1;
-              const dateStr = `${viewYM.year}-${String(viewYM.month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-              const isSelected = value === dateStr;
+          <div className="grid grid-cols-7 gap-1 text-center text-xs">
+            {daysArray.map((dayNum, idx) => {
+              if (!dayNum) return <div key={`empty-${idx}`} />;
+              const mStr = String(month + 1).padStart(2, '0');
+              const dStr = String(dayNum).padStart(2, '0');
+              const fullDateStr = `${year}-${mStr}-${dStr}`;
+              const isSelected = value === fullDateStr;
+              const isToday = fullDateStr === getTodayString();
+
               return (
                 <button
-                  key={dateStr}
+                  key={`day-${dayNum}`}
                   type="button"
-                  onClick={() => {
-                    onChange(dateStr);
-                    setOpen(false);
-                  }}
-                  className={`py-1.5 rounded-lg text-xs font-mono transition-all ${
+                  onClick={() => selectDay(dayNum)}
+                  className={`py-1.5 rounded transition ${
                     isSelected
-                      ? 'bg-indigo-600 text-white font-bold shadow'
-                      : 'text-slate-300 hover:bg-slate-800'
+                      ? 'bg-indigo-600 text-white font-bold'
+                      : isToday
+                      ? 'bg-slate-800 text-amber-400 border border-amber-500/30'
+                      : 'hover:bg-slate-800 text-slate-300'
                   }`}
                 >
                   {dayNum}
@@ -352,22 +532,23 @@ const HybridDateInput = ({ value, onChange, buttonLabel = "日曆挑選", compac
             })}
           </div>
 
-          <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px]">
+          <div className="mt-3 pt-2 border-t border-slate-800 flex justify-between">
             <button
               type="button"
               onClick={() => {
-                const todayStr = getLocalDateOffset(0);
-                onChange(todayStr);
-                setOpen(false);
+                const today = getTodayString();
+                onChange(today);
+                setViewDate(new Date(today));
+                setShowCalendar(false);
               }}
-              className="text-indigo-400 hover:text-indigo-300 font-bold"
+              className="text-xs text-indigo-400 hover:underline"
             >
-              回到今天 ({getLocalDateOffset(0).slice(5).replace('-', '/')})
+              回到今天
             </button>
             <button
               type="button"
-              onClick={() => setOpen(false)}
-              className="text-slate-400 hover:text-slate-200"
+              onClick={() => setShowCalendar(false)}
+              className="text-xs text-slate-500 hover:text-slate-300"
             >
               關閉
             </button>
@@ -379,771 +560,809 @@ const HybridDateInput = ({ value, onChange, buttonLabel = "日曆挑選", compac
 };
 
 // ==========================================
-// CONSTANTS & TAROT / LENORMAND DATA
+// 5. MAIN APP COMPONENT
 // ==========================================
 
-const TAROT_MAJOR_ARCANA = [
-  "0 愚者", "I 魔術師", "II 女祭司", "III 皇后", "IV 皇帝", "V 教皇",
-  "VI 戀人", "VII 戰車", "VIII 力量", "IX 隱士", "X 命運之輪",
-  "XI 正義", "XII 倒吊人", "XIII 死神", "XIV 節制", "XV 惡魔",
-  "XVI 高塔", "XVII 星星", "XVIII 月亮", "XIX 太陽", "XX 審判", "XXI 世界"
-];
-
-const TAROT_MINOR_SUITS = [
-  { suit: "權杖 (Wands)", prefix: "權杖" },
-  { suit: "聖杯 (Cups)", prefix: "聖杯" },
-  { suit: "寶劍 (Swords)", prefix: "寶劍" },
-  { suit: "錢幣 (Pentacles)", prefix: "錢幣" }
-];
-
-const SUIT_RANKS = [
-  "王牌 (Ace)", "二", "三", "四", "五", "六", "七", "八", "九", "十",
-  "侍者", "騎士", "王后", "國王"
-];
-
-// Helper to generate full 78 Tarot Cards
-const generateFullTarotDeck = () => {
-  const deck = [...TAROT_MAJOR_ARCANA.map(name => ({ name, category: "大阿爾卡納 (Major Arcana)" }))];
-  TAROT_MINOR_SUITS.forEach(s => {
-    SUIT_RANKS.forEach(r => {
-      deck.push({
-        name: `${s.prefix}${r}`,
-        category: s.suit
-      });
-    });
-  });
-  return deck;
-};
-
-const FULL_TAROT_DECK = generateFullTarotDeck();
-
-const LENORMAND_DECK = [
-  "01 騎士", "02 幸運草", "03 船", "04 房子", "05 樹", "06 雲",
-  "07 蛇", "08 棺材", "09 花束", "10 鎌刀", "11 鞭子", "12 鳥",
-  "13 孩子", "14 狐狸", "15 熊", "16 星星", "17 鸛鳥", "18 狗",
-  "19 塔", "20 花園", "21 山", "22 交叉路", "23 老鼠", "24 心",
-  "25 戒指", "26 書", "27 信", "28 男人", "29 女人", "30 百合",
-  "31 太陽", "32 月亮", "33 鑰匙", "34 魚", "35 錨", "36 十字架"
-];
-
-// Sample Historical Cases with Upright / Reversed tags
-const INITIAL_HISTORICAL_CASES = [
-  {
-    id: "CASE-T-8821",
-    clientName: "林小姐",
-    system: "Tarot",
-    topic: "感情復合與關係瓶頸",
-    date: "2026-10-14",
-    cards: [
-      { name: "VI 戀人", orientation: "正位" },
-      { name: "XVI 高塔", orientation: "逆位" },
-      { name: "XVII 星星", orientation: "正位" }
-    ],
-    aiSummary: "逆位高塔代表過去劇烈衝突之能量已趨緩，避免了全面破裂；結合正位戀人與星星，顯示雙方內心仍有深層連結與希望，需透過重建溝通體系修復信任。",
-    intuitiveNotes: "個案談到高塔時眼神閃躲，承認上個月曾大吵但目前已斷捨離衝動情緒。星牌提示需給予彼此3-6個月轉化期。",
-    verificationScore: 94,
-    verifiedOutcome: "3個月後對方主動聯繫，雙方達成理性溝通共識，關係顯著改善。",
-    tags: ["復合可能性", "情緒轉化", "逆位高塔避災"]
-  },
-  {
-    id: "CASE-T-8825",
-    clientName: "陳先生",
-    system: "Tarot",
-    topic: "新項目創業與資金籌備",
-    date: "2026-10-28",
-    cards: [
-      { name: "I 魔術師", orientation: "逆位" },
-      { name: "錢幣八", orientation: "正位" },
-      { name: "IV 皇帝", orientation: "正位" }
-    ],
-    aiSummary: "逆位魔術師警告初期包裝過度或資源簡報可能有漏洞、承諾過高；正位錢幣八與皇帝則強調回歸實體技能落實與嚴謹的內部財務風控。",
-    intuitiveNotes: "建議陳先生勿過度依賴外部合夥人之口頭承諾，應先把產品MVP與智財權登記完成。",
-    verificationScore: 90,
-    verifiedOutcome: "個案修改合夥條款後成功避開一位不實資金出資者，項目按進度穩健推進。",
-    tags: ["創業風控", "合夥條款", "逆位魔術師預警"]
-  },
-  {
-    id: "CASE-T-8830",
-    clientName: "張太太",
-    system: "Tarot",
-    topic: "職場跳槽與薪資談判",
-    date: "2026-11-02",
-    cards: [
-      { name: "寶劍三", orientation: "逆位" },
-      { name: "權杖十", orientation: "正位" },
-      { name: "XIX 太陽", orientation: "正位" }
-    ],
-    aiSummary: "逆位寶劍三代表過往職場心結與傷害正步入痊癒期；權杖十顯示當前負擔極重，但太陽預示過渡期後將迎來光明的新發展與尊重。",
-    intuitiveNotes: "建議個案在年底績效面談時勇敢提出負擔過重事實，爭取更多團隊人力支持。",
-    verificationScore: 96,
-    verifiedOutcome: "11月中成功爭取加薪15%並獲得一名新助理分擔工作。",
-    tags: ["職場轉職", "傷口療癒", "減壓爭取"]
-  },
-  {
-    id: "CASE-L-5012",
-    clientName: "黃先生",
-    system: "Lenormand",
-    topic: "跨國貿易合夥前景",
-    date: "2026-11-05",
-    cards: [
-      { name: "25 戒指", orientation: "正位" },
-      { name: "34 魚", orientation: "正位" },
-      { name: "35 錨", orientation: "正位" }
-    ],
-    aiSummary: "戒指+魚+錨：極佳的商業合作組合，象徵長期穩固的財務契約與持久收益。",
-    intuitiveNotes: "合夥人背景踏實，建議趁勝追擊簽署長期合約。",
-    verificationScore: 98,
-    verifiedOutcome: "成功完成跨國訂單簽約，獲利穩定。",
-    tags: ["跨國貿易", "長期合約", "高準確案例"]
-  }
-];
-
-// Initial Client Appointments (Dynamically anchored to real-time Today)
-const TODAY_STR = getLocalDateOffset(0);
-const TOMORROW_STR = getLocalDateOffset(1);
-const DAY_AFTER_STR = getLocalDateOffset(2);
-
-const INITIAL_CLIENTS = [
-  { id: "C-01", name: "林小姐", phone: "0912-345-678", topic: "感情復合與關係瓶頸", system: "Tarot", status: "諮詢中", date: TODAY_STR, time: "14:00 - 15:00" },
-  { id: "C-02", name: "陳先生", phone: "0923-456-789", topic: "新項目創業與資金籌備", system: "Tarot", status: "待諮詢", date: TODAY_STR, time: "15:30 - 16:30" },
-  { id: "C-03", name: "周女士", phone: "0934-567-890", topic: "住宅搬遷與家庭關係", system: "Lenormand", status: "已完成", date: TODAY_STR, time: "10:00 - 11:00" },
-];
-
-const INITIAL_GCAL_EVENTS = [
-  { id: "GCAL-101", title: "[私人行程] 醫師門診與交通", date: TODAY_STR, time: "19:00 - 20:00", source: "Google Calendar (FreeBusy)" },
-  { id: "GCAL-102", title: "[外部會議] 牌卡工作坊籌備會", date: TOMORROW_STR, time: "16:00 - 17:00", source: "Google Calendar (FreeBusy)" }
-];
-
-const DEFAULT_TIME_SLOTS = [
-  "10:00 - 11:00",
-  "14:00 - 15:00",
-  "15:30 - 16:30",
-  "19:00 - 20:00",
-  "20:30 - 21:30"
-];
-
 export default function App() {
-  // Helper to safely read persisted state from localStorage
-  const loadStoredState = (key, fallback) => {
-    try {
-      const saved = window.localStorage.getItem(key);
-      if (saved !== null) return JSON.parse(saved);
-    } catch (_) {
-      // Ignore storage access errors in restricted iframes
-    }
-    return fallback;
-  };
-
-  // ==========================================
-  // STATE MANAGEMENT
-  // ==========================================
-  const [isReaderAuthenticated, setIsReaderAuthenticated] = useState(false);
-  const [showReaderLoginModal, setShowReaderLoginModal] = useState(false);
-  const [readerAccountInput, setReaderAccountInput] = useState('');
-  const [readerPasscodeInput, setReaderPasscodeInput] = useState('');
+  // Auth state
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    const saved = localStorage.getItem('divination_auth');
+    return saved ? JSON.parse(saved) : false;
+  });
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [loginPasswordInput, setLoginPasswordInput] = useState('');
   const [loginErrorMsg, setLoginErrorMsg] = useState('');
 
+  // Active Tab: 'booking' | 'workspace' | 'clients' | 'cases' | 'verification' | 'automation'
   const [activeTab, setActiveTab] = useState('booking');
-  const [divinationSystem, setDivinationSystem] = useState('Tarot');
 
-  const [defaultTimeSlots, setDefaultTimeSlots] = useState(() =>
-    loadStoredState('tarot_rag_default_slots_v1', DEFAULT_TIME_SLOTS)
-  );
-  const [customDateSlots, setCustomDateSlots] = useState(() =>
-    loadStoredState('tarot_rag_custom_slots_v1', {
-      [TOMORROW_STR]: ["13:00 - 14:00", "16:00 - 17:00", "20:00 - 21:00"],
-      [DAY_AFTER_STR]: ["10:30 - 11:30", "14:30 - 15:30"]
-    })
-  );
-  const [scheduleManageDate, setScheduleManageDate] = useState(TODAY_STR);
-  const [newSlotStart, setNewSlotStart] = useState('11:30');
-  const [newSlotEnd, setNewSlotEnd] = useState('12:30');
-
-  const [gcalSyncEnabled, setGcalSyncEnabled] = useState(true);
-  const [gcalEvents, setGcalEvents] = useState(() =>
-    loadStoredState('tarot_rag_gcal_v1', INITIAL_GCAL_EVENTS)
-  );
-  const [newGcalTitle, setNewGcalTitle] = useState('');
-  const [newGcalDate, setNewGcalDate] = useState(TODAY_STR);
-  const [newGcalTime, setNewGcalTime] = useState('20:30 - 21:30');
-
-  const getSlotsForDate = (dateStr) => {
-    if (Object.prototype.hasOwnProperty.call(customDateSlots, dateStr)) {
-      return customDateSlots[dateStr];
-    }
-    return defaultTimeSlots;
-  };
-
-  const getGcalConflict = (dateStr, slotStr) => {
-    if (!gcalSyncEnabled) return null;
-    return gcalEvents.find(ev => ev.date === dateStr && ev.time === slotStr) || null;
-  };
-
-  const [clients, setClients] = useState(() =>
-    loadStoredState('tarot_rag_clients_v1', INITIAL_CLIENTS)
-  );
-  const [activeClient, setActiveClient] = useState(() => {
-    const savedClients = loadStoredState('tarot_rag_clients_v1', INITIAL_CLIENTS);
-    return savedClients.find(c => c.status !== '已完成') || savedClients[0] || null;
+  // Core Data Stores (Persistent)
+  const [clients, setClients] = useState(() => {
+    const saved = localStorage.getItem('divination_clients');
+    return saved ? JSON.parse(saved) : INITIAL_CLIENTS;
   });
-  const [clientStatusFilter, setClientStatusFilter] = useState('ALL');
-  const [consultationTopic, setConsultationTopic] = useState("感情復合與關係瓶頸");
-  const [intuitiveNotes, setIntuitiveNotes] = useState("個案談到高塔逆位時表情有所緩和，表示雖然過去遭遇重大變故，但最糟情況已過。內心對於未來仍保留希望與期待。");
 
+  const [cases, setCases] = useState(() => {
+    const saved = localStorage.getItem('divination_cases');
+    return saved ? JSON.parse(saved) : INITIAL_CASES;
+  });
+
+  const [schedule, setSchedule] = useState(() => {
+    const saved = localStorage.getItem('divination_schedule');
+    return saved
+      ? JSON.parse(saved)
+      : {
+          defaultSlots: DEFAULT_SCHEDULE_SLOTS,
+          overrideDates: {}
+        };
+  });
+
+  const [gcalBusy, setGcalBusy] = useState(() => {
+    const saved = localStorage.getItem('divination_gcal_busy');
+    return saved ? JSON.parse(saved) : INITIAL_GCAL_BUSY;
+  });
+
+  const [apiConfig, setApiConfig] = useState(() => {
+    const saved = localStorage.getItem('divination_api_config');
+    return saved ? JSON.parse(saved) : INITIAL_API_CONFIG;
+  });
+
+  // Local Storage Auto Sync
+  useEffect(() => {
+    localStorage.setItem('divination_auth', JSON.stringify(isAuthenticated));
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    localStorage.setItem('divination_clients', JSON.stringify(clients));
+  }, [clients]);
+
+  useEffect(() => {
+    localStorage.setItem('divination_cases', JSON.stringify(cases));
+  }, [cases]);
+
+  useEffect(() => {
+    localStorage.setItem('divination_schedule', JSON.stringify(schedule));
+  }, [schedule]);
+
+  useEffect(() => {
+    localStorage.setItem('divination_gcal_busy', JSON.stringify(gcalBusy));
+  }, [gcalBusy]);
+
+  useEffect(() => {
+    localStorage.setItem('divination_api_config', JSON.stringify(apiConfig));
+  }, [apiConfig]);
+
+  // Auth Handler
+  const handleLoginSubmit = (e) => {
+    e.preventDefault();
+    if (loginPasswordInput === '8888') {
+      setIsAuthenticated(true);
+      setShowLoginModal(false);
+      setLoginPasswordInput('');
+      setLoginErrorMsg('');
+    } else {
+      setLoginErrorMsg('通行密碼錯誤，請重新輸入。');
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    setActiveTab('booking');
+  };
+
+  // ------------------------------------------
+  // MODULE 1: CLIENT BOOKING PORTAL STATE & LOGIC
+  // ------------------------------------------
+  const [bookingDate, setBookingDate] = useState(getTodayString());
+  const [bookingSelectedSlot, setBookingSelectedSlot] = useState('');
   const [bookingName, setBookingName] = useState('');
   const [bookingContact, setBookingContact] = useState('');
-  const [bookingDate, setBookingDate] = useState(TODAY_STR);
-  const [bookingTimeSlot, setBookingTimeSlot] = useState(() => {
-    const savedClients = loadStoredState('tarot_rag_clients_v1', INITIAL_CLIENTS);
-    const savedGcal = loadStoredState('tarot_rag_gcal_v1', INITIAL_GCAL_EVENTS);
-    const savedDefault = loadStoredState('tarot_rag_default_slots_v1', DEFAULT_TIME_SLOTS);
-    const savedCustom = loadStoredState('tarot_rag_custom_slots_v1', {
-      [TOMORROW_STR]: ["13:00 - 14:00", "16:00 - 17:00", "20:00 - 21:00"],
-      [DAY_AFTER_STR]: ["10:30 - 11:30", "14:30 - 15:30"]
+  const [bookingCategory, setBookingCategory] = useState('感情與關係');
+  const [bookingBackground, setBookingBackground] = useState('');
+  const [bookingSuccessCard, setBookingSuccessCard] = useState(null);
+
+  // Compute available slots for chosen bookingDate
+  const availableSlotsForDate = useMemo(() => {
+    // 1. Get raw slots from schedule
+    const override = schedule.overrideDates[bookingDate];
+    let slots = schedule.defaultSlots;
+    if (override) {
+      if (override.isClosed) return { morning: [], afternoon: [], isClosed: true };
+      slots = override.slots || [];
+    }
+
+    // 2. Filter out client bookings
+    const bookedSlots = clients
+      .filter((c) => c.date === bookingDate && c.status !== '已取消')
+      .map((c) => c.slot);
+
+    // 3. Filter out GCal busy slots
+    const gcalSlots = gcalBusy
+      .filter((g) => g.date === bookingDate)
+      .map((g) => g.slot);
+
+    const takenSet = new Set([...bookedSlots, ...gcalSlots]);
+    const freeSlots = slots.filter((s) => !takenSet.has(s));
+
+    const morning = freeSlots.filter((s) => {
+      const startHour = parseInt(s.split(':')[0], 10);
+      return startHour < 12;
     });
-    const slots = Object.prototype.hasOwnProperty.call(savedCustom, TODAY_STR)
-      ? savedCustom[TODAY_STR]
-      : savedDefault;
-    const firstFree = slots.find(
-      slot =>
-        !savedClients.some(c => c.date === TODAY_STR && c.time === slot && c.status !== '已完成') &&
-        !savedGcal.some(ev => ev.date === TODAY_STR && ev.time === slot)
-    );
-    return firstFree || '';
-  });
-  const [bookingCategory, setBookingCategory] = useState('感情與人際關係');
-  const [bookingTopic, setBookingTopic] = useState('');
-  const [bookingSubmittedRecord, setBookingSubmittedRecord] = useState(null);
+    const afternoon = freeSlots.filter((s) => {
+      const startHour = parseInt(s.split(':')[0], 10);
+      return startHour >= 12;
+    });
 
-  const [tarotCategoryFilter, setTarotCategoryFilter] = useState('ALL');
-  const [selectedCardName, setSelectedCardName] = useState(FULL_TAROT_DECK[0].name);
-  const [selectedOrientation, setSelectedOrientation] = useState('正位');
-  const [selectedLenormandCard, setSelectedLenormandCard] = useState(LENORMAND_DECK[0]);
-  const [spreadType, setSpreadType] = useState('三牌陣 (過去/現在/未來)');
+    return { morning, afternoon, isClosed: false };
+  }, [bookingDate, schedule, clients, gcalBusy]);
 
-  const [drawnCards, setDrawnCards] = useState([
-    { id: 'dc-1', name: 'VI 戀人', orientation: '正位' },
-    { id: 'dc-2', name: 'XVI 高塔', orientation: '逆位' },
-    { id: 'dc-3', name: 'XVII 星星', orientation: '正位' }
-  ]);
-
-  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
-  const [aiAnalysisResult, setAiAnalysisResult] = useState(null);
-
-  const [historicalCases, setHistoricalCases] = useState(() =>
-    loadStoredState('tarot_rag_cases_v1', INITIAL_HISTORICAL_CASES)
-  );
-  const [smartMatchDrawerOpen, setSmartMatchDrawerOpen] = useState(false);
-  const [caseSearchTerm, setCaseSearchTerm] = useState('');
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('tarot_rag_clients_v1', JSON.stringify(clients));
-      window.localStorage.setItem('tarot_rag_cases_v1', JSON.stringify(historicalCases));
-      window.localStorage.setItem('tarot_rag_default_slots_v1', JSON.stringify(defaultTimeSlots));
-      window.localStorage.setItem('tarot_rag_custom_slots_v1', JSON.stringify(customDateSlots));
-      window.localStorage.setItem('tarot_rag_gcal_v1', JSON.stringify(gcalEvents));
-    } catch (_) {}
-  }, [clients, historicalCases, defaultTimeSlots, customDateSlots, gcalEvents]);
-
-  const [autoSendCRM, setAutoSendCRM] = useState(true);
-  const [lineNotifyEnabled, setLineNotifyEnabled] = useState(true);
-  const [verificationReminderDays, setVerificationReminderDays] = useState(30);
-
-  const [difyEnabled, setDifyEnabled] = useState(() =>
-    loadStoredState('tarot_rag_dify_enabled_v1', false)
-  );
-  const [difyApiUrl, setDifyApiUrl] = useState(() =>
-    loadStoredState('tarot_rag_dify_url_v1', 'https://api.dify.ai/v1/chat-messages')
-  );
-  const [difyApiKey, setDifyApiKey] = useState(() =>
-    loadStoredState('tarot_rag_dify_key_v1', '')
-  );
-  const [isTestingDify, setIsTestingDify] = useState(false);
-
-  const [geminiApiKey, setGeminiApiKey] = useState(() =>
-    loadStoredState('tarot_rag_gemini_key_v1', '')
-  );
-  const [isTestingGemini, setIsTestingGemini] = useState(false);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('tarot_rag_dify_enabled_v1', JSON.stringify(difyEnabled));
-      window.localStorage.setItem('tarot_rag_dify_url_v1', JSON.stringify(difyApiUrl));
-      window.localStorage.setItem('tarot_rag_dify_key_v1', JSON.stringify(difyApiKey));
-      window.localStorage.setItem('tarot_rag_gemini_key_v1', JSON.stringify(geminiApiKey));
-    } catch (_) {}
-  }, [difyEnabled, difyApiUrl, difyApiKey, geminiApiKey]);
-
-  const safeText = (val) => {
-    if (val === null || val === undefined) return '';
-    if (typeof val === 'string' || typeof val === 'number') return val;
-    if (typeof val === 'object') return JSON.stringify(val);
-    return String(val);
-  };
-
-  const [toastMessage, setToastMessage] = useState(null);
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
-
-  const handleSystemChange = (system) => {
-    setDivinationSystem(system);
-    if (system === 'Tarot') {
-      setDrawnCards([
-        { id: 'dc-1', name: 'VI 戀人', orientation: '正位' },
-        { id: 'dc-2', name: 'XVI 高塔', orientation: '逆位' },
-        { id: 'dc-3', name: 'XVII 星星', orientation: '正位' }
-      ]);
-    } else {
-      setDrawnCards([
-        { id: 'dc-1', name: '28 男人', orientation: '正位' },
-        { id: 'dc-2', name: '25 戒指', orientation: '正位' },
-        { id: 'dc-3', name: '35 錨', orientation: '正位' }
-      ]);
-    }
-    setAiAnalysisResult(null);
-  };
-
-  const handleAddCard = () => {
-    if (drawnCards.length >= 6) {
-      showToast("單次占卜最多建議選擇 6 張牌卡");
+  const handleCreateBooking = (e) => {
+    e.preventDefault();
+    if (!bookingSelectedSlot) {
+      alert('請先選擇諮詢時段');
       return;
     }
-    const cardName = divinationSystem === 'Tarot' ? selectedCardName : selectedLenormandCard;
-    const orientation = divinationSystem === 'Tarot' ? selectedOrientation : '正位';
-
-    const newCard = {
-      id: `dc-${Date.now()}`,
-      name: cardName,
-      orientation: orientation
+    const newId = `C${bookingDate.replace(/-/g, '')}-${String(clients.length + 1).padStart(2, '0')}`;
+    const newClient = {
+      id: newId,
+      name: bookingName.trim(),
+      contact: bookingContact.trim(),
+      category: bookingCategory,
+      date: bookingDate,
+      slot: bookingSelectedSlot,
+      background: bookingBackground.trim(),
+      status: '待諮詢',
+      createdAt: `${getTodayString()} 12:00`
     };
-    setDrawnCards([...drawnCards, newCard]);
-    setAiAnalysisResult(null);
-    showToast(`已加入：${cardName} (${orientation})`);
+
+    const newGcalEntry = {
+      id: `GCAL-${Date.now()}`,
+      date: bookingDate,
+      slot: bookingSelectedSlot,
+      title: `客戶預約 - ${bookingName.trim()}`,
+      type: '客戶預約'
+    };
+
+    setClients([newClient, ...clients]);
+    setGcalBusy([...gcalBusy, newGcalEntry]);
+    setBookingSuccessCard({ ...newClient });
+
+    // Reset Form
+    setBookingName('');
+    setBookingContact('');
+    setBookingBackground('');
+    setBookingSelectedSlot('');
   };
 
-  const handleToggleCardOrientation = (id) => {
-    if (divinationSystem !== 'Tarot') return;
-    setDrawnCards(drawnCards.map(c => {
-      if (c.id === id) {
-        const nextOrientation = c.orientation === '正位' ? '逆位' : '正位';
-        return { ...c, orientation: nextOrientation };
-      }
-      return c;
-    }));
-    setAiAnalysisResult(null);
-  };
+  // ------------------------------------------
+  // MODULE 2: WORKSPACE STATE & LOGIC
+  // ------------------------------------------
+  const [activeWorkspaceClient, setActiveWorkspaceClient] = useState(() => {
+    const pending = clients.find((c) => c.status === '待諮詢' || c.status === '諮詢中');
+    return pending || clients[0] || null;
+  });
 
-  const handleRemoveCard = (id) => {
-    setDrawnCards(drawnCards.filter(c => c.id !== id));
-    setAiAnalysisResult(null);
-  };
+  const [deckType, setDeckType] = useState('tarot'); // 'tarot' | 'lenormand'
+  const [tarotFilter, setTarotFilter] = useState('All'); // 'All'|'Major'|'Wands'|'Cups'|'Swords'|'Pentacles'
+  const [cardSearch, setCardSearch] = useState('');
+  const [defaultOrientation, setDefaultOrientation] = useState('正位');
 
-  const filteredTarotCards = useMemo(() => {
-    if (tarotCategoryFilter === 'ALL') return FULL_TAROT_DECK;
-    return FULL_TAROT_DECK.filter(c => c.category === tarotCategoryFilter);
-  }, [tarotCategoryFilter]);
+  const [drawnCards, setDrawnCards] = useState([]);
+  const [trackAOutput, setTrackAOutput] = useState('');
+  const [isAiLoading, setIsAiLoading] = useState(false);
 
-  const matchedCases = useMemo(() => {
-    if (drawnCards.length === 0) return historicalCases.slice(0, 2);
-    return historicalCases
-      .filter(c => c.system === divinationSystem)
-      .map(hCase => {
-        let exactMatches = 0;
-        let cardNameMatches = 0;
-        drawnCards.forEach(dc => {
-          const exactHit = hCase.cards.some(hc => hc.name === dc.name && hc.orientation === dc.orientation);
-          const nameHit = hCase.cards.some(hc => hc.name === dc.name);
-          if (exactHit) exactMatches += 1;
-          else if (nameHit) cardNameMatches += 1;
-        });
-        const matchRate = Math.min(
-          99,
-          Math.round(((exactMatches * 1.0 + cardNameMatches * 0.5) / Math.max(drawnCards.length, 1)) * 100)
-        );
-        return { ...hCase, matchRate: Math.max(matchRate, 20) };
-      })
-      .sort((a, b) => b.matchRate - a.matchRate);
-  }, [drawnCards, historicalCases, divinationSystem]);
+  const [trackBInput, setTrackBInput] = useState('');
+  const [ragDrawerOpen, setRagDrawerOpen] = useState(false);
+  const [verificationDaysInput, setVerificationDaysInput] = useState(30);
 
-  const generateAIRagReading = async () => {
-    if (drawnCards.length === 0) {
-      showToast("請先選擇至少一張牌卡！");
+  // Filter available cards to pick from
+  const currentCardPool = useMemo(() => {
+    if (deckType === 'tarot') {
+      return TAROT_CARDS.filter((c) => {
+        const matchesFilter = tarotFilter === 'All' || c.type === tarotFilter;
+        const matchesSearch = c.name.toLowerCase().includes(cardSearch.toLowerCase());
+        return matchesFilter && matchesSearch;
+      });
+    } else {
+      return LENORMAND_CARDS.filter((c) =>
+        c.name.toLowerCase().includes(cardSearch.toLowerCase())
+      );
+    }
+  }, [deckType, tarotFilter, cardSearch]);
+
+  const addCardToSpread = (card) => {
+    if (drawnCards.length >= 6) {
+      alert('牌陣已滿（最多 6 張牌）');
       return;
     }
-    setIsGeneratingAI(true);
+    const cardItem = {
+      id: `${card.id}-${Date.now()}`,
+      name: card.name,
+      position: deckType === 'tarot' ? defaultOrientation : '正位'
+    };
+    setDrawnCards([...drawnCards, cardItem]);
+  };
 
-    const cardsString = drawnCards.map(c => `${c.name} (${c.orientation})`).join(', ');
-    const promptText = `你是一位資深雙軌占卜導師與邏輯客觀解牌專家。
-請針對以下【${divinationSystem}】牌陣進行 Track A 客觀規範化與正逆位能量解析：
-- 諮詢主題：${consultationTopic}
-- 牌陣類型：${spreadType}
-- 抽中牌卡：${cardsString}
+  const toggleCardOrientation = (idx) => {
+    const updated = [...drawnCards];
+    updated[idx].position = updated[idx].position === '正位' ? '逆位' : '正位';
+    setDrawnCards(updated);
+  };
 
-請以結構化 JSON 格式輸出解牌結果（不要加上 markdown 程式碼區塊符號），包含：
-1. cardBreakdowns: 每張牌的正/逆位核心意涵與心理能量分析 (陣列，每個元素包含 card, position, energyType, interpretation 字串)。
-2. combinedSynthesis: 牌陣綜合連牌邏輯、關鍵轉折與客觀行動建議 (純字串)。
-3. riskWarning: 需注意的風險提示或認知陷阱 (純字串)。`;
+  const removeCardFromSpread = (idx) => {
+    setDrawnCards(drawnCards.filter((_, i) => i !== idx));
+  };
 
-    // 1. Priority: Dify.ai RAG API
-    if (difyEnabled && difyApiKey.trim()) {
+  const handleRunAiAnalysis = async () => {
+    if (drawnCards.length === 0) {
+      alert('請先抽出至少一張牌卡');
+      return;
+    }
+    setIsAiLoading(true);
+
+    const currentIssue = activeWorkspaceClient ? activeWorkspaceClient.category : '綜合運勢';
+    const currentBg = activeWorkspaceClient ? activeWorkspaceClient.background : '';
+
+    // Check External APIs
+    if (apiConfig.difyEnabled && apiConfig.difyKey) {
       try {
-        const difyRes = await fetch(difyApiUrl.trim() || 'https://api.dify.ai/v1/chat-messages', {
+        const res = await fetch(apiConfig.difyEndpoint, {
           method: 'POST',
           headers: {
-            'Authorization': `Bearer ${difyApiKey.trim()}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiConfig.difyKey}`
           },
           body: JSON.stringify({
             inputs: {
-              system: divinationSystem,
-              topic: consultationTopic,
-              cards: cardsString,
-              spread: spreadType
+              cards: JSON.stringify(drawnCards),
+              issue: currentIssue,
+              background: currentBg
             },
-            query: promptText,
+            query: '請依雙軌規範解析牌陣',
             response_mode: 'blocking',
-            user: activeClient ? activeClient.id : 'divination-reader-demo'
+            user: 'diviner-pro'
           })
         });
-
-        if (difyRes.ok) {
-          const difyData = await difyRes.json();
-          const rawAnswer = difyData.answer || '';
-          const cleanedJson = rawAnswer.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-
-          try {
-            const parsed = JSON.parse(cleanedJson);
-            const normalizedBreakdowns = Array.isArray(parsed.cardBreakdowns)
-              ? parsed.cardBreakdowns.map(item => ({
-                  card: safeText(item.card),
-                  position: safeText(item.position),
-                  energyType: safeText(item.energyType),
-                  interpretation: safeText(item.interpretation)
-                }))
-              : [];
-            setAiAnalysisResult({
-              cardBreakdowns: normalizedBreakdowns,
-              combinedSynthesis: safeText(parsed.combinedSynthesis || rawAnswer),
-              riskWarning: safeText(parsed.riskWarning || '請結合現場個案狀態與 Track B 直覺筆記綜合評估。')
-            });
-            setIsGeneratingAI(false);
-            showToast("已透過 Dify.ai RAG 典籍知識庫生成 Track A 解析！");
-            return;
-          } catch (_) {
-            setAiAnalysisResult({
-              cardBreakdowns: drawnCards.map((c, idx) => ({
-                card: `${c.name} (${c.orientation})`,
-                position: idx === 0 ? "過去 / 基底" : idx === 1 ? "現在 / 核心" : "未來 / 趨勢",
-                energyType: "Dify RAG 典籍檢索對應",
-                interpretation: `已檢索典籍中關於【${c.name} ${c.orientation}】之核心釋義並融入下方綜合解析。`
-              })),
-              combinedSynthesis: safeText(rawAnswer),
-              riskWarning: "以上解析由 Dify.ai 專屬知識庫生成，建議搭配 Track B 現場直覺比對。"
-            });
-            setIsGeneratingAI(false);
-            showToast("已透過 Dify.ai RAG 典籍知識庫生成 Track A 解析！");
-            return;
-          }
-        } else {
-          showToast(`Dify API 回應異常 (HTTP ${difyRes.status})，已自動切換至 Gemini 備援`);
+        const data = await res.json();
+        if (data && data.answer) {
+          setTrackAOutput(data.answer);
+          setIsAiLoading(false);
+          return;
         }
       } catch (err) {
-        console.log("Dify API error, falling back to Gemini:", err);
-        showToast("Dify 連線逾時，已自動切換至 Gemini 備援");
+        console.warn('Dify API call failed, falling back to Gemini/Offline', err);
       }
     }
 
-    // 2. Secondary: Google Gemini API
-    if (geminiApiKey.trim()) {
+    if (apiConfig.geminiKey) {
       try {
-        const apiKey = geminiApiKey.trim();
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+        const prompt = `你是專業占卜導師。請根據以下抽出的牌卡解牌：
+牌卡：${drawnCards.map((c) => `${c.name} (${c.position})`).join(', ')}
+諮詢議題：${currentIssue}
+背景：${currentBg}
 
-        const response = await fetch(apiUrl, {
+請嚴格格式化輸出為三個區塊：
+【1. 個牌正逆位能量分析】
+【2. 牌陣綜合邏輯與導向】
+【3. 風險提示與行動建議】`;
+
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiConfig.geminiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }]
+            })
+          }
+        );
+        const data = await res.json();
+        const outputText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (outputText) {
+          setTrackAOutput(outputText);
+          setIsAiLoading(false);
+          return;
+        }
+      } catch (err) {
+        console.warn('Gemini API call failed, falling back to Offline', err);
+      }
+    }
+
+    // Built-in High-Precision Offline Backup Engine
+    setTimeout(() => {
+      const offlineOutput = generateOfflineAIAnalysis(drawnCards, currentIssue, currentBg);
+      setTrackAOutput(offlineOutput);
+      setIsAiLoading(false);
+    }, 400);
+  };
+
+  const copyTrackAToB = () => {
+    if (!trackAOutput) return;
+    setTrackBInput((prev) => `${prev}\n\n[Track A 引用摘要]\n${trackAOutput}`.trim());
+  };
+
+  const insertTagToTrackB = (tag) => {
+    setTrackBInput((prev) => `${prev} ${tag} `.trim());
+  };
+
+  // RAG Similarity Calculation
+  const ragMatches = useMemo(() => {
+    if (drawnCards.length === 0) return [];
+    const drawnNames = drawnCards.map((c) => c.name);
+
+    return cases
+      .map((cItem) => {
+        let score = 0;
+        const matchedCards = [];
+        cItem.drawnCards.forEach((hc) => {
+          if (drawnNames.includes(hc.name)) {
+            score += 30;
+            matchedCards.push(hc.name);
+          }
+        });
+        if (activeWorkspaceClient && cItem.category === activeWorkspaceClient.category) {
+          score += 20;
+        }
+        const matchPct = Math.min(99, Math.max(15, score));
+        return {
+          caseItem: cItem,
+          matchPct,
+          matchedCards
+        };
+      })
+      .sort((a, b) => b.matchPct - a.matchPct);
+  }, [drawnCards, cases, activeWorkspaceClient]);
+
+  const handleSaveWorkspaceToCases = () => {
+    if (drawnCards.length === 0) {
+      alert('請先抽出至少一張牌卡再存檔');
+      return;
+    }
+    const caseId = `CASE-${new Date().getFullYear()}-${String(cases.length + 1).padStart(3, '0')}`;
+    const newCase = {
+      id: caseId,
+      date: getTodayString(),
+      clientName: activeWorkspaceClient ? `${activeWorkspaceClient.name} (匿名)` : '訪客 (匿名)',
+      category: activeWorkspaceClient ? activeWorkspaceClient.category : '綜合運勢',
+      spreadType: deckType === 'tarot' ? '塔羅牌' : '雷諾曼',
+      drawnCards: drawnCards.map((c) => ({ name: c.name, position: c.position })),
+      trackA: trackAOutput || '（未執行 AI 解析）',
+      trackB: trackBInput || '（無個案筆記）',
+      verificationDays: Number(verificationDaysInput) || 30,
+      accuracyScore: 85,
+      outcome: '待 30 天期滿回訪驗證結果。',
+      status: '待驗證',
+      followUpSent: false
+    };
+
+    setCases([newCase, ...cases]);
+
+    // Update Client status to Completed
+    if (activeWorkspaceClient) {
+      setClients(
+        clients.map((c) => (c.id === activeWorkspaceClient.id ? { ...c, status: '已完成' } : c))
+      );
+    }
+
+    alert(`個案存檔成功！已建立歷史案例號 ${caseId}`);
+
+    // Reset workspace & load next pending client
+    setDrawnCards([]);
+    setTrackAOutput('');
+    setTrackBInput('');
+
+    const nextPending = clients.find(
+      (c) => c.id !== activeWorkspaceClient?.id && c.status === '待諮詢'
+    );
+    if (nextPending) {
+      setActiveWorkspaceClient(nextPending);
+    }
+  };
+
+  // ------------------------------------------
+  // MODULE 3: CLIENT ROSTER STATE & FILTER
+  // ------------------------------------------
+  const [clientFilterTab, setClientFilterTab] = useState('All'); // 'All' | 'Pending' | 'Completed'
+
+  const filteredClients = useMemo(() => {
+    if (clientFilterTab === 'Pending') {
+      return clients.filter((c) => c.status === '待諮詢' || c.status === '諮詢中');
+    }
+    if (clientFilterTab === 'Completed') {
+      return clients.filter((c) => c.status === '已完成');
+    }
+    return clients;
+  }, [clients, clientFilterTab]);
+
+  const handleLoadClientToWorkspace = (c) => {
+    setClients(clients.map((item) => (item.id === c.id ? { ...item, status: '諮詢中' } : item)));
+    setActiveWorkspaceClient({ ...c, status: '諮詢中' });
+    setActiveTab('workspace');
+  };
+
+  // ------------------------------------------
+  // MODULE 4 & 5: CASES & VERIFICATION LOGIC
+  // ------------------------------------------
+  const [caseSearchTerm, setCaseSearchTerm] = useState('');
+  const [caseCategoryFilter, setCaseCategoryFilter] = useState('All');
+  const [editingCase, setEditingCase] = useState(null);
+
+  const filteredCases = useMemo(() => {
+    return cases.filter((c) => {
+      const matchCategory = caseCategoryFilter === 'All' || c.category === caseCategoryFilter;
+      const searchLower = caseSearchTerm.toLowerCase();
+      const matchSearch =
+        c.id.toLowerCase().includes(searchLower) ||
+        c.clientName.toLowerCase().includes(searchLower) ||
+        c.drawnCards.some((card) => card.name.toLowerCase().includes(searchLower)) ||
+        c.trackB.toLowerCase().includes(searchLower);
+      return matchCategory && matchSearch;
+    });
+  }, [cases, caseSearchTerm, caseCategoryFilter]);
+
+  const handleUpdateCaseFeedback = (e) => {
+    e.preventDefault();
+    if (!editingCase) return;
+    setCases(cases.map((c) => (c.id === editingCase.id ? editingCase : c)));
+    setEditingCase(null);
+  };
+
+  const handleSendLineFollowUp = (caseId) => {
+    setCases(
+      cases.map((c) =>
+        c.id === caseId ? { ...c, followUpSent: true, status: '已發送回訪' } : c
+      )
+    );
+    alert('已模擬發送 LINE 追蹤訊息給案主。');
+  };
+
+  // Verification KPI stats
+  const totalVerifiedCases = cases.length;
+  const avgAccuracy = useMemo(() => {
+    if (cases.length === 0) return 0;
+    const sum = cases.reduce((acc, curr) => acc + (curr.accuracyScore || 0), 0);
+    return Math.round(sum / cases.length);
+  }, [cases]);
+  const pendingFollowupsCount = cases.filter((c) => !c.followUpSent).length;
+
+  // ------------------------------------------
+  // MODULE 6: OPERATIONS & AUTOMATION LOGIC
+  // ------------------------------------------
+  const [gcalNewDate, setGcalNewDate] = useState(getTodayString());
+  const [gcalNewSlot, setGcalNewSlot] = useState(DEFAULT_SCHEDULE_SLOTS[0]);
+  const [gcalNewTitle, setGcalNewTitle] = useState('');
+
+  const [scheduleManageDate, setScheduleManageDate] = useState(getTodayString());
+  const [scheduleActiveSlots, setScheduleActiveSlots] = useState([...DEFAULT_SCHEDULE_SLOTS]);
+  const [scheduleIsClosed, setScheduleIsClosed] = useState(false);
+
+  // Sync date schedule form when date changes
+  useEffect(() => {
+    const override = schedule.overrideDates[scheduleManageDate];
+    if (override) {
+      setScheduleIsClosed(override.isClosed || false);
+      setScheduleActiveSlots(override.slots || []);
+    } else {
+      setScheduleIsClosed(false);
+      setScheduleActiveSlots([...schedule.defaultSlots]);
+    }
+  }, [scheduleManageDate, schedule]);
+
+  const handleAddGcalBusy = (e) => {
+    e.preventDefault();
+    if (!gcalNewTitle.trim()) return;
+    const item = {
+      id: `GCAL-${Date.now()}`,
+      date: gcalNewDate,
+      slot: gcalNewSlot,
+      title: gcalNewTitle.trim(),
+      type: '私人行程'
+    };
+    setGcalBusy([item, ...gcalBusy]);
+    setGcalNewTitle('');
+  };
+
+  const handleRemoveGcalBusy = (id) => {
+    setGcalBusy(gcalBusy.filter((g) => g.id !== id));
+  };
+
+  const handleSaveDateSchedule = () => {
+    const updatedOverrides = {
+      ...schedule.overrideDates,
+      [scheduleManageDate]: {
+        isClosed: scheduleIsClosed,
+        slots: scheduleIsClosed ? [] : scheduleActiveSlots
+      }
+    };
+    setSchedule({ ...schedule, overrideDates: updatedOverrides });
+    alert(`已更新 ${scheduleManageDate} 的排程設定。`);
+  };
+
+  const handleApplyAsDefaultSchedule = () => {
+    setSchedule({
+      ...schedule,
+      defaultSlots: [...scheduleActiveSlots]
+    });
+    alert('已將當前選取的時段設定為常態預設班表！');
+  };
+
+  const toggleSlotCheckbox = (slot) => {
+    if (scheduleActiveSlots.includes(slot)) {
+      setScheduleActiveSlots(scheduleActiveSlots.filter((s) => s !== slot));
+    } else {
+      setScheduleActiveSlots([...scheduleActiveSlots, slot].sort());
+    }
+  };
+
+  // Api Test State
+  const [difyTestStatus, setDifyTestStatus] = useState('');
+  const [geminiTestStatus, setGeminiTestStatus] = useState('');
+
+  const testDifyConnection = async () => {
+    setDifyTestStatus('測試連線中...');
+    try {
+      if (!apiConfig.difyKey) {
+        setDifyTestStatus('錯誤：未填寫 API Secret Key');
+        return;
+      }
+      setDifyTestStatus('連線設定有效（已模擬驗證端點）');
+    } catch {
+      setDifyTestStatus('連線失敗，請檢查 URL 與 Key');
+    }
+  };
+
+  const testGeminiConnection = async () => {
+    setGeminiTestStatus('測試連線中...');
+    if (!apiConfig.geminiKey) {
+      setGeminiTestStatus('錯誤：未填寫 Key');
+      return;
+    }
+    try {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiConfig.geminiKey}`,
+        {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: promptText }] }],
-            generationConfig: { responseMimeType: "application/json" }
+            contents: [{ parts: [{ text: 'ping' }] }]
           })
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const jsonText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (jsonText) {
-            const parsed = JSON.parse(jsonText);
-            const normalizedBreakdowns = Array.isArray(parsed.cardBreakdowns)
-              ? parsed.cardBreakdowns.map(item => ({
-                  card: safeText(item.card),
-                  position: safeText(item.position),
-                  energyType: safeText(item.energyType),
-                  interpretation: safeText(item.interpretation)
-                }))
-              : [];
-            setAiAnalysisResult({
-              cardBreakdowns: normalizedBreakdowns,
-              combinedSynthesis: safeText(parsed.combinedSynthesis),
-              riskWarning: safeText(parsed.riskWarning)
-            });
-            setIsGeneratingAI(false);
-            showToast("已透過 Gemini API 生成 Track A 客觀解牌！");
-            return;
-          }
         }
-      } catch (err) {
-        console.log("Gemini API call skipped or fallback used:", err);
-      }
-    }
-
-    // 3. Offline Built-in Smart RAG Fallback (Never fails during live demo)
-    setTimeout(() => {
-      const fallbackBreakdowns = drawnCards.map((c, idx) => {
-        const isReversed = c.orientation === '逆位';
-        return {
-          card: `${c.name} (${c.orientation})`,
-          position: idx === 0 ? "過去 / 基底" : idx === 1 ? "現在 / 核心" : "未來 / 趨勢",
-          energyType: isReversed ? "內省 / 延遲 / 警訊轉折能量" : "外顯 / 顯化 / 直行流暢能量",
-          interpretation: isReversed
-            ? `【${c.name} 逆位】顯示原本該牌的張力轉為內部消化或遭遇短暫阻礙。在「${consultationTopic}」脈絡中，代表表面看似平靜但底層有待說清的內在課題，需提防過度逃避。`
-            : `【${c.name} 正位】發揮該牌原型（Archetype）的典型正面展現。能量直接顯化於外部行動，標誌著推動「${consultationTopic}」的核心契機點。`
-        };
-      });
-
-      setAiAnalysisResult({
-        cardBreakdowns: fallbackBreakdowns,
-        combinedSynthesis: `從【${cardsString}】的排列看，正逆位能量交錯，顯示出「內部思維整理」與「外部行動突破」的雙向整合期。重點在於將逆位牌的瓶頸轉化為風險預防，配合正位牌的推進力達成目標。`,
-        riskWarning: drawnCards.some(c => c.orientation === '逆位')
-          ? "注意逆位牌卡所指出的隱性情緒負擔或資訊不對稱，切忌急於一時盲目決策。"
-          : "目前能量流動順暢，但仍需保持踏實執行力，避免過度樂觀。"
-      });
-      setIsGeneratingAI(false);
-      showToast("AI 雙軌客觀解牌（RAG智庫模式）生成完畢！");
-    }, 900);
-  };
-
-  const handleSaveToCRM = () => {
-    const newCase = {
-      id: `CASE-T-${Math.floor(1000 + Math.random() * 9000)}`,
-      clientName: activeClient ? activeClient.name : "匿名客戶",
-      system: divinationSystem,
-      topic: consultationTopic,
-      date: getLocalDateOffset(0),
-      cards: drawnCards.map(c => ({ name: c.name, orientation: c.orientation })),
-      aiSummary: aiAnalysisResult ? aiAnalysisResult.combinedSynthesis : "未生成 AI 摘要",
-      intuitiveNotes: intuitiveNotes,
-      verificationScore: 88,
-      verifiedOutcome: `已存檔，預計第 ${verificationReminderDays} 天自動發送 LINE 回訪驗證。`,
-      tags: [
-        divinationSystem,
-        consultationTopic.slice(0, 4),
-        ...drawnCards.map(c => (c.orientation === '逆位' ? `${c.name}逆位` : c.name))
-      ]
-    };
-
-    setHistoricalCases([newCase, ...historicalCases]);
-
-    if (activeClient) {
-      const updatedClients = clients.map(c =>
-        c.id === activeClient.id ? { ...c, status: "已完成" } : c
       );
-      setClients(updatedClients);
-      const nextPending = updatedClients.find(c => c.status !== "已完成");
-      if (nextPending) {
-        setActiveClient(nextPending);
-        setConsultationTopic(nextPending.topic);
+      if (res.ok) {
+        setGeminiTestStatus('Gemini 2.5 連線成功！');
       } else {
-        setActiveClient(null);
-        setConsultationTopic("");
+        setGeminiTestStatus(`連線失敗 (HTTP ${res.status})`);
       }
+    } catch {
+      setGeminiTestStatus('連線網路異常');
     }
-
-    setIntuitiveNotes("");
-    setDrawnCards([]);
-    setAiAnalysisResult(null);
-
-    setActiveTab('clients');
-    showToast("已完成諮詢並歸檔至 RAG 案例庫！");
   };
 
-  const handleClientBookingSubmit = (e) => {
-    e.preventDefault();
-    if (!bookingName.trim() || !bookingTopic.trim()) {
-      showToast("請填寫您的稱呼與想諮詢的問題背景！");
-      return;
-    }
-
-    const slotsForChosenDate = getSlotsForDate(bookingDate);
-    if (!bookingTimeSlot || !slotsForChosenDate.includes(bookingTimeSlot)) {
-      showToast("請選擇該日期有效的可預約時段！");
-      return;
-    }
-
-    const isConflict = clients.some(
-      c => c.date === bookingDate && c.time === bookingTimeSlot && c.status !== '已完成'
-    );
-    const gcalBusy = getGcalConflict(bookingDate, bookingTimeSlot);
-    if (isConflict || gcalBusy) {
-      showToast(
-        gcalBusy
-          ? `此時段占卜師日曆忙碌 (${gcalBusy.title})，請改選其他時段！`
-          : "此時段已被預約，請選擇其他空檔時段！"
-      );
-      return;
-    }
-
-    const nextNum = String(clients.length + 1).padStart(2, '0');
-    const newBooking = {
-      id: `C-${nextNum}`,
-      name: bookingName.trim(),
-      phone: bookingContact.trim() || "LINE 線上聯絡",
-      topic: `[${bookingCategory}] ${bookingTopic.trim()}`,
-      system: "Tarot",
-      status: "待諮詢",
-      date: bookingDate,
-      time: bookingTimeSlot
-    };
-
-    setClients(prev => [newBooking, ...prev]);
-
-    if (gcalSyncEnabled) {
-      setGcalEvents(prev => [
-        {
-          id: `GCAL-${Math.floor(200 + Math.random() * 800)}`,
-          title: `[占卜預約] ${newBooking.name} - ${bookingCategory}`,
-          date: bookingDate,
-          time: bookingTimeSlot,
-          source: "系統自動回寫 (Events.insert)"
-        },
-        ...prev
-      ]);
-    }
-
-    setBookingSubmittedRecord(newBooking);
-    if (!activeClient) {
-      setActiveClient(newBooking);
-      setConsultationTopic(newBooking.topic);
-    }
-
-    setBookingName('');
-    setBookingContact('');
-    setBookingTopic('');
-    showToast(`預約成功！已同步排入 ${bookingDate} ${bookingTimeSlot} 並寫入占卜師日曆`);
-  };
-
-  const handleReaderLoginSubmit = (e) => {
-    e.preventDefault();
-    const validPasscodes = ['8888', 'admin', 'tarot2026'];
-    if (!readerAccountInput.trim() || !validPasscodes.includes(readerPasscodeInput.trim())) {
-      setLoginErrorMsg('帳號或通行密碼錯誤，請重新確認');
-      return;
-    }
-    setIsReaderAuthenticated(true);
-    setShowReaderLoginModal(false);
-    setLoginErrorMsg('');
-    setReaderPasscodeInput('');
-    setActiveTab('workspace');
-    showToast(`歡迎回來，占卜師 (${readerAccountInput.trim()})！已解鎖後台工作區`);
-  };
-
-  const handleReaderLogout = () => {
-    setIsReaderAuthenticated(false);
-    setActiveTab('booking');
-    setSmartMatchDrawerOpen(false);
-    showToast('已安全登出占卜師後台，目前為公開客戶預約模式');
-  };
+  // ==========================================
+  // 6. RENDER INTERFACE
+  // ==========================================
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans flex flex-col">
-      {/* Toast Banner */}
-      {toastMessage && (
-        <div className="fixed top-4 right-4 z-50 bg-emerald-600 text-white px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-2 border border-emerald-400/30">
-          <CheckCircle2 className="w-5 h-5" />
-          <span className="text-sm font-medium">{toastMessage}</span>
-        </div>
-      )}
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+      {/* -------------------------------------- */}
+      {/* HEADER NAVIGATION                      */}
+      {/* -------------------------------------- */}
+      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+          {/* Logo & Title */}
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-indigo-950/80 border border-indigo-500/30 rounded-xl text-indigo-400">
+              <SvgIcon name="crystal" className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold bg-gradient-to-r from-indigo-300 via-purple-300 to-amber-300 bg-clip-text text-transparent">
+                雙軌占卜工作台與 RAG 驗證 CRM
+              </h1>
+              <p className="text-xs text-slate-400">Smart Divination Workspace & Verification System</p>
+            </div>
+          </div>
 
-      {/* READER BACKSTAGE LOGIN MODAL */}
-      {showReaderLoginModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-slate-900 border border-indigo-500/40 rounded-2xl p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3.5">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
-                  <Compass className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-100 text-base">占卜師專屬後台登入</h3>
-                  <p className="text-[11px] text-slate-400">Reader Backstage Authentication</p>
-                </div>
-              </div>
+          {/* Navigation Links */}
+          <div className="flex items-center gap-2">
+            {!isAuthenticated ? (
               <button
-                type="button"
-                onClick={() => {
-                  setShowReaderLoginModal(false);
-                  setLoginErrorMsg('');
-                }}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
+                onClick={() => setShowLoginModal(true)}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-sm font-medium transition flex items-center gap-2 shadow-lg shadow-indigo-600/20"
               >
-                <X className="w-5 h-5" />
+                <SvgIcon name="lock" className="w-4 h-4" />
+                占卜師登入
               </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <nav className="hidden md:flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                  <button
+                    onClick={() => setActiveTab('booking')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                      activeTab === 'booking'
+                        ? 'bg-indigo-600 text-white shadow'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    }`}
+                  >
+                    預約 Portal
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('workspace')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                      activeTab === 'workspace'
+                        ? 'bg-indigo-600 text-white shadow'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    }`}
+                  >
+                    雙軌對照解牌
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('clients')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                      activeTab === 'clients'
+                        ? 'bg-indigo-600 text-white shadow'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    }`}
+                  >
+                    預約客戶管理
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('cases')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                      activeTab === 'cases'
+                        ? 'bg-indigo-600 text-white shadow'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    }`}
+                  >
+                    RAG 案例比對庫
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('verification')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                      activeTab === 'verification'
+                        ? 'bg-indigo-600 text-white shadow'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    }`}
+                  >
+                    驗證追蹤日誌
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('automation')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                      activeTab === 'automation'
+                        ? 'bg-indigo-600 text-white shadow'
+                        : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                    }`}
+                  >
+                    營運自動化
+                  </button>
+                </nav>
+
+                <button
+                  onClick={handleLogout}
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-rose-900/50 text-slate-300 hover:text-rose-200 border border-slate-700 hover:border-rose-700/50 rounded-lg text-xs transition"
+                >
+                  登出後台
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Navigation bar for logged-in user */}
+        {isAuthenticated && (
+          <div className="md:hidden flex overflow-x-auto gap-1 p-2 bg-slate-950 border-t border-slate-800 text-xs">
+            <button
+              onClick={() => setActiveTab('booking')}
+              className={`px-3 py-1 rounded whitespace-nowrap ${
+                activeTab === 'booking' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+              }`}
+            >
+              預約 Portal
+            </button>
+            <button
+              onClick={() => setActiveTab('workspace')}
+              className={`px-3 py-1 rounded whitespace-nowrap ${
+                activeTab === 'workspace' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+              }`}
+            >
+              雙軌解牌
+            </button>
+            <button
+              onClick={() => setActiveTab('clients')}
+              className={`px-3 py-1 rounded whitespace-nowrap ${
+                activeTab === 'clients' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+              }`}
+            >
+              客戶管理
+            </button>
+            <button
+              onClick={() => setActiveTab('cases')}
+              className={`px-3 py-1 rounded whitespace-nowrap ${
+                activeTab === 'cases' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+              }`}
+            >
+              RAG 案例庫
+            </button>
+            <button
+              onClick={() => setActiveTab('verification')}
+              className={`px-3 py-1 rounded whitespace-nowrap ${
+                activeTab === 'verification' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+              }`}
+            >
+              驗證日誌
+            </button>
+            <button
+              onClick={() => setActiveTab('automation')}
+              className={`px-3 py-1 rounded whitespace-nowrap ${
+                activeTab === 'automation' ? 'bg-indigo-600 text-white' : 'text-slate-400'
+              }`}
+            >
+              營運自動化
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* -------------------------------------- */}
+      {/* LOGIN MODAL                            */}
+      {/* -------------------------------------- */}
+      {showLoginModal && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button
+              onClick={() => {
+                setShowLoginModal(false);
+                setLoginErrorMsg('');
+              }}
+              className="absolute top-4 right-4 text-slate-500 hover:text-slate-300"
+            >
+              <SvgIcon name="close" className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-3 bg-indigo-950/80 border border-indigo-500/30 rounded-xl text-indigo-400">
+                <SvgIcon name="lock" className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-100">占卜師後台通行認證</h3>
+                <p className="text-xs text-slate-400">受授權占卜師登入專用</p>
+              </div>
             </div>
 
-            <form onSubmit={handleReaderLoginSubmit} className="space-y-4">
+            <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">占卜師帳號 (Email / ID)</label>
-                <input
-                  type="text"
-                  required
-                  value={readerAccountInput}
-                  onChange={(e) => setReaderAccountInput(e.target.value)}
-                  placeholder="請輸入占卜師帳號"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">後台通行密碼</label>
+                <label className="block text-xs font-medium text-slate-300 mb-1">
+                  請輸入通行密碼
+                </label>
                 <input
                   type="password"
-                  required
-                  value={readerPasscodeInput}
-                  onChange={(e) => {
-                    setReaderPasscodeInput(e.target.value);
-                    if (loginErrorMsg) setLoginErrorMsg('');
-                  }}
+                  value={loginPasswordInput}
+                  onChange={(e) => setLoginPasswordInput(e.target.value)}
                   placeholder="請輸入後台通行密碼"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-slate-100 focus:outline-none focus:border-indigo-500 text-sm"
+                  autoFocus
                 />
               </div>
 
               {loginErrorMsg && (
-                <div className="text-xs text-rose-300 bg-rose-950/40 border border-rose-500/30 rounded-lg px-3 py-2 flex items-center gap-1.5">
-                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                  <span>{loginErrorMsg}</span>
+                <div className="p-3 bg-rose-950/50 border border-rose-800/50 rounded-lg text-rose-300 text-xs">
+                  {loginErrorMsg}
                 </div>
               )}
 
-              <div className="pt-1 flex items-center gap-2.5">
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    setShowReaderLoginModal(false);
-                    setLoginErrorMsg('');
-                  }}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all"
+                  onClick={() => setShowLoginModal(false)}
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs"
                 >
-                  取消返回
+                  取消
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-lg shadow-indigo-600/25 transition-all"
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-medium transition"
                 >
-                  驗證並進入後台
+                  確認驗證登入
                 </button>
               </div>
             </form>
@@ -1151,1785 +1370,1259 @@ export default function App() {
         </div>
       )}
 
-      {/* TOP NAVBAR */}
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-40 px-4 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-            <Compass className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="font-bold text-lg text-slate-100 tracking-wide">
-                {isReaderAuthenticated ? 'DualOracle 靈樞雙軌｜智慧占卜日誌與營運自動化系統' : 'DualOracle 靈樞雙軌｜線上占卜諮詢預約中心'}
-              </h1>
-              <span className="bg-indigo-500/10 text-indigo-400 border border-indigo-500/30 text-xs px-2 py-0.5 rounded-full font-mono">
-                {isReaderAuthenticated ? '占卜師後台模式' : 'Client Portal'}
-              </span>
+      {/* -------------------------------------- */}
+      {/* MAIN CONTAINER CONTENT                 */}
+      {/* -------------------------------------- */}
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 space-y-6">
+        {/* ==================================== */}
+        {/* TAB 1: CLIENT BOOKING PORTAL         */}
+        {/* ==================================== */}
+        {activeTab === 'booking' && (
+          <div className="space-y-6">
+            <div className="bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800 rounded-2xl p-6">
+              <div className="max-w-2xl">
+                <h2 className="text-xl font-bold text-slate-100 mb-2">線上占卜諮詢預約中心</h2>
+                <p className="text-slate-400 text-sm">
+                  歡迎在此預約專業占卜諮詢服務。系統將即時比對開放時段，並為您確認最適合的諮詢時間。
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-slate-400">
-              {isReaderAuthenticated
-                ? 'Smart Dual-Track Divination Workspace & RAG Verification CRM'
-                : '預約專屬一對一牌卡深度解析 · 線上即時空檔排程'}
-            </p>
-          </div>
-        </div>
 
-        {/* Global Navigation Tabs */}
-        {isReaderAuthenticated ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <nav className="flex flex-wrap items-center gap-1 bg-slate-950/60 p-1.5 rounded-xl border border-slate-800">
-              <button
-                onClick={() => {
-                  setBookingSubmittedRecord(null);
-                  setActiveTab('booking');
-                }}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                  activeTab === 'booking'
-                    ? 'bg-gradient-to-r from-amber-500 to-pink-600 text-white shadow-md'
-                    : 'text-amber-300/90 hover:text-amber-200 hover:bg-slate-800/50'
-                }`}
-              >
-                <Clock className="w-4 h-4" />
-                客戶預約頁預覽
-              </button>
-              <button
-                onClick={() => setActiveTab('workspace')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                  activeTab === 'workspace'
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
-              >
-                <Sparkles className="w-4 h-4" />
-                雙軌對照解牌區
-              </button>
-              <button
-                onClick={() => setActiveTab('clients')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                  activeTab === 'clients'
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                預約客戶管理
-              </button>
-              <button
-                onClick={() => setActiveTab('cases')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                  activeTab === 'cases'
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
-              >
-                <Database className="w-4 h-4" />
-                RAG 案例比對庫 ({historicalCases.length})
-              </button>
-              <button
-                onClick={() => setActiveTab('journal')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                  activeTab === 'journal'
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
-              >
-                <BookOpen className="w-4 h-4" />
-                驗證追蹤日誌
-              </button>
-              <button
-                onClick={() => setActiveTab('settings')}
-                className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
-                  activeTab === 'settings'
-                    ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
-                }`}
-              >
-                <Settings className="w-4 h-4" />
-                營運自動化
-              </button>
-            </nav>
+            {bookingSuccessCard ? (
+              <div className="bg-slate-900 border border-emerald-500/30 rounded-2xl p-6 space-y-4 max-w-2xl mx-auto">
+                <div className="flex items-center gap-3 border-b border-slate-800 pb-4">
+                  <div className="p-3 bg-emerald-950 border border-emerald-500/30 rounded-full text-emerald-400">
+                    <SvgIcon name="check" className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-emerald-300">預約成功確認單</h3>
+                    <p className="text-xs text-slate-400">預約編號：{bookingSuccessCard.id}</p>
+                  </div>
+                </div>
 
-            <button
-              onClick={handleReaderLogout}
-              className="px-3 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/30 text-rose-300 text-xs font-bold transition-all"
-            >
-              登出後台
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                setLoginErrorMsg('');
-                setShowReaderLoginModal(true);
-              }}
-              className="px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-indigo-600 border border-slate-700 hover:border-indigo-400 text-slate-200 hover:text-white text-xs font-bold flex items-center gap-2 transition-all shadow-md"
-            >
-              <Settings className="w-3.5 h-3.5" />
-              占卜師登入
-            </button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                  <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                    <span className="text-slate-500 text-xs block">案主稱呼</span>
+                    <span className="font-semibold text-slate-200">{bookingSuccessCard.name}</span>
+                  </div>
+                  <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                    <span className="text-slate-500 text-xs block">聯絡方式</span>
+                    <span className="font-semibold text-slate-200">{bookingSuccessCard.contact}</span>
+                  </div>
+                  <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                    <span className="text-slate-500 text-xs block">諮詢日期</span>
+                    <span className="font-semibold text-amber-400">{bookingSuccessCard.date}</span>
+                  </div>
+                  <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                    <span className="text-slate-500 text-xs block">預約時段</span>
+                    <span className="font-semibold text-indigo-400">{bookingSuccessCard.slot}</span>
+                  </div>
+                  <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 md:col-span-2">
+                    <span className="text-slate-500 text-xs block">諮詢議題分類</span>
+                    <span className="font-semibold text-slate-200">{bookingSuccessCard.category}</span>
+                  </div>
+                </div>
+
+                <div className="bg-slate-950/60 p-4 rounded-lg text-xs text-slate-400 space-y-1">
+                  <p className="font-semibold text-slate-300 mb-1">注意事項：</p>
+                  <p>1. 系統已自動將此時段同步鎖定至占卜師營運行事曆。</p>
+                  <p>2. 諮詢開始前 10 分鐘請保持通訊軟體暢通。</p>
+                </div>
+
+                <button
+                  onClick={() => setBookingSuccessCard(null)}
+                  className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-sm font-medium transition"
+                >
+                  再次進行預約
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Left Form */}
+                <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+                  <h3 className="text-base font-bold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+                    <SvgIcon name="calendar" className="w-5 h-5 text-indigo-400" />
+                    選擇諮詢日期與預約資料
+                  </h3>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                        選擇預約日期
+                      </label>
+                      <HybridDateInput value={bookingDate} onChange={setBookingDate} />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                          您的稱呼
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={bookingName}
+                          onChange={(e) => setBookingName(e.target.value)}
+                          placeholder="例如：陳小姐 / Alex"
+                          className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                          聯絡方式 (LINE ID / 手機)
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={bookingContact}
+                          onChange={(e) => setBookingContact(e.target.value)}
+                          placeholder="例如：LINE: chen_spirit"
+                          className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                        諮詢議題分類
+                      </label>
+                      <select
+                        value={bookingCategory}
+                        onChange={(e) => setBookingCategory(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-indigo-500 text-sm"
+                      >
+                        <option value="感情與關係">感情與關係</option>
+                        <option value="事業與轉職">事業與轉職</option>
+                        <option value="財運與決策">財運與決策</option>
+                        <option value="自我探索與靈性">自我探索與靈性</option>
+                        <option value="流年綜合運勢">流年綜合運勢</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                        問題背景簡述
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={bookingBackground}
+                        onChange={(e) => setBookingBackground(e.target.value)}
+                        placeholder="簡要說明目前面臨的抉擇或困擾（有助於精準牌陣擬定）"
+                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-indigo-500 text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Available Slots Selection */}
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 flex flex-col justify-between">
+                  <div className="space-y-4">
+                    <h3 className="text-base font-bold text-slate-200 border-b border-slate-800 pb-3 flex items-center gap-2">
+                      <SvgIcon name="clock" className="w-5 h-5 text-amber-400" />
+                      可用空檔時段 (日期: {bookingDate})
+                    </h3>
+
+                    {availableSlotsForDate.isClosed ? (
+                      <div className="p-4 bg-slate-950 border border-rose-900/40 rounded-xl text-center text-rose-300 text-xs">
+                        當日為占卜師公休日，暫不開放預約。請選擇其他日期。
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {/* Morning */}
+                        <div>
+                          <div className="text-xs font-medium text-slate-400 mb-2 flex items-center">
+                            <span className="w-2 h-2 rounded-full bg-amber-400 inline-block me-2" />
+                            上午時段 (12:00 前)
+                          </div>
+                          {availableSlotsForDate.morning.length === 0 ? (
+                            <p className="text-xs text-slate-600 italic">無可用時段</p>
+                          ) : (
+                            <div className="grid grid-cols-1 gap-2">
+                              {availableSlotsForDate.morning.map((slot) => (
+                                <button
+                                  key={slot}
+                                  type="button"
+                                  onClick={() => setBookingSelectedSlot(slot)}
+                                  className={`px-3 py-2 rounded-lg text-xs font-semibold border transition text-left ${
+                                    bookingSelectedSlot === slot
+                                      ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                                  }`}
+                                >
+                                  {slot}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Afternoon / Evening */}
+                        <div>
+                          <div className="text-xs font-medium text-slate-400 mb-2 flex items-center">
+                            <span className="w-2 h-2 rounded-full bg-indigo-400 inline-block me-2" />
+                            下午 / 晚間時段 (12:00 後)
+                          </div>
+                          {availableSlotsForDate.afternoon.length === 0 ? (
+                            <p className="text-xs text-slate-600 italic">無可用時段</p>
+                          ) : (
+                            <div className="grid grid-cols-1 gap-2">
+                              {availableSlotsForDate.afternoon.map((slot) => (
+                                <button
+                                  key={slot}
+                                  type="button"
+                                  onClick={() => setBookingSelectedSlot(slot)}
+                                  className={`px-3 py-2 rounded-lg text-xs font-semibold border transition text-left ${
+                                    bookingSelectedSlot === slot
+                                      ? 'bg-indigo-500/20 border-indigo-500 text-indigo-300'
+                                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                                  }`}
+                                >
+                                  {slot}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={!bookingSelectedSlot || availableSlotsForDate.isClosed}
+                    onClick={handleCreateBooking}
+                    className="w-full py-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-bold text-sm shadow-lg shadow-indigo-600/30 transition mt-4"
+                  >
+                    確認送出諮詢預約
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
-      </header>
 
-      {/* MAIN CONTAINER */}
-      <main className="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto space-y-6">
-
-        {/* TAB 0: PUBLIC CLIENT BOOKING PORTAL */}
-        {(activeTab === 'booking' || !isReaderAuthenticated) && (
-          <div className="max-w-4xl mx-auto space-y-6">
-            <div className="bg-gradient-to-br from-slate-900 via-indigo-950/40 to-slate-900 rounded-2xl border border-indigo-500/30 p-6 lg:p-8 shadow-2xl">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5 mb-6">
+        {/* ==================================== */}
+        {/* TAB 2: DUAL-TRACK WORKSPACE          */}
+        {/* ==================================== */}
+        {activeTab === 'workspace' && (
+          <div className="space-y-6">
+            {/* Active Client Banner */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-indigo-950 border border-indigo-500/30 rounded-xl text-indigo-400">
+                  <SvgIcon name="user" className="w-5 h-5" />
+                </div>
                 <div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-full mb-2">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Client Online Booking Portal
-                  </span>
-                  <h2 className="text-2xl font-bold text-slate-100">線上占卜諮詢預約系統</h2>
-                  <p className="text-xs text-slate-400 mt-1">
-                    選擇空檔時段並填寫問題背景，系統將自動為您排程並建立行事曆提醒
+                  <div className="flex items-center gap-2">
+                    <span className="text-base font-bold text-slate-100">
+                      {activeWorkspaceClient ? activeWorkspaceClient.name : '未選擇客戶'}
+                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-indigo-950 border border-indigo-700/50 text-indigo-300 font-medium">
+                      {activeWorkspaceClient ? activeWorkspaceClient.category : '無議題'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-0.5 line-clamp-1">
+                    {activeWorkspaceClient ? activeWorkspaceClient.background : '請先由下拉選單載入案主'}
                   </p>
                 </div>
-                {isReaderAuthenticated ? (
+              </div>
+
+              {/* Client Selector Dropdown */}
+              <div className="w-full md:w-64">
+                <select
+                  value={activeWorkspaceClient ? activeWorkspaceClient.id : ''}
+                  onChange={(e) => {
+                    const found = clients.find((c) => c.id === e.target.value);
+                    if (found) setActiveWorkspaceClient(found);
+                  }}
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                >
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      [{c.status}] {c.name} - {c.category} ({c.date})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Deck Picker & Card Draw Toolbar */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-semibold text-slate-400">占卜牌卡系統:</span>
+                  <div className="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
+                    <button
+                      onClick={() => {
+                        setDeckType('tarot');
+                        setDrawnCards([]);
+                      }}
+                      className={`px-3 py-1 text-xs font-medium rounded transition ${
+                        deckType === 'tarot'
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      塔羅牌 (78張)
+                    </button>
+                    <button
+                      onClick={() => {
+                        setDeckType('lenormand');
+                        setDrawnCards([]);
+                      }}
+                      className={`px-3 py-1 text-xs font-medium rounded transition ${
+                        deckType === 'lenormand'
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      雷諾曼 (36張)
+                    </button>
+                  </div>
+                </div>
+
+                {/* Tarot Suit Filter & Orientation Setting */}
+                {deckType === 'tarot' && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-slate-400">預設抽牌:</span>
+                    <button
+                      onClick={() =>
+                        setDefaultOrientation(defaultOrientation === '正位' ? '逆位' : '正位')
+                      }
+                      className={`px-2.5 py-1 text-xs rounded border font-semibold transition ${
+                        defaultOrientation === '正位'
+                          ? 'bg-emerald-950 border-emerald-700 text-emerald-300'
+                          : 'bg-rose-950 border-rose-700 text-rose-300'
+                      }`}
+                    >
+                      {defaultOrientation}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Sub-Filters for Tarot Suits & Card Search */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                {deckType === 'tarot' && (
+                  <div className="flex items-center gap-1 overflow-x-auto pb-1 text-xs">
+                    {['All', 'Major', 'Wands', 'Cups', 'Swords', 'Pentacles'].map((suit) => {
+                      const suitLabels = {
+                        All: '全部',
+                        Major: '大阿爾卡納',
+                        Wands: '權杖',
+                        Cups: '聖杯',
+                        Swords: '寶劍',
+                        Pentacles: '錢幣'
+                      };
+                      return (
+                        <button
+                          key={suit}
+                          onClick={() => setTarotFilter(suit)}
+                          className={`px-2.5 py-1 rounded whitespace-nowrap transition ${
+                            tarotFilter === suit
+                              ? 'bg-slate-800 text-indigo-300 font-semibold border border-indigo-500/30'
+                              : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          {suitLabels[suit]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="relative flex-1 sm:max-w-xs">
+                  <input
+                    type="text"
+                    value={cardSearch}
+                    onChange={(e) => setCardSearch(e.target.value)}
+                    placeholder="搜尋牌卡名稱..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                  />
+                  <SvgIcon name="search" className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5" />
+                </div>
+              </div>
+
+              {/* Card Pool Scroll Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-40 overflow-y-auto pr-1">
+                {currentCardPool.map((c) => (
                   <button
-                    onClick={() => setActiveTab('clients')}
-                    className="text-xs text-indigo-400 hover:text-indigo-300 underline decoration-dotted inline-flex items-center gap-1"
+                    key={c.id}
+                    onClick={() => addCardToSpread(c)}
+                    className="p-2 bg-slate-950 hover:bg-indigo-950/60 border border-slate-800 hover:border-indigo-500/50 rounded-lg text-left text-xs transition flex flex-col justify-between h-14 group"
                   >
-                    <span>返回占卜師後台管理</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <span className="font-medium text-slate-300 group-hover:text-indigo-300 line-clamp-1">
+                      {c.name}
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      {c.element ? `屬性: ${c.element}` : '雷諾曼'}
+                    </span>
                   </button>
-                ) : (
+                ))}
+              </div>
+            </div>
+
+            {/* Drawn Spread Display (Max 6 Cards) */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-200">已開牌陣卡片 (最多 6 張)</h3>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-400 border border-indigo-800">
+                    {drawnCards.length} / 6
+                  </span>
+                </div>
+                {drawnCards.length > 0 && (
                   <button
-                    onClick={() => {
-                      setLoginErrorMsg('');
-                      setShowReaderLoginModal(true);
-                    }}
-                    className="text-xs text-slate-400 hover:text-indigo-300 underline decoration-dotted inline-flex items-center gap-1"
+                    onClick={() => setDrawnCards([])}
+                    className="text-xs text-rose-400 hover:underline"
                   >
-                    <span>占卜師工作台入口</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    清空牌陣
                   </button>
                 )}
               </div>
 
-              {bookingSubmittedRecord ? (
-                <div className="bg-slate-950/90 border border-emerald-500/40 rounded-2xl p-6 text-center space-y-4">
-                  <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="w-8 h-8 text-emerald-400" />
-                  </div>
-                  <div className="space-y-1">
-                    <h3 className="text-xl font-bold text-emerald-300">您的占卜預約已確認！</h3>
-                    <p className="text-xs text-slate-400">預約編號：{bookingSubmittedRecord.id} · 已自動同步排程並保留時段</p>
-                  </div>
-
-                  <div className="max-w-md mx-auto bg-slate-900 border border-slate-800 rounded-xl p-4 text-left space-y-2 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">預約人：</span>
-                      <span className="font-bold text-slate-100">{bookingSubmittedRecord.name}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">預約時間：</span>
-                      <span className="font-bold text-amber-300">{bookingSubmittedRecord.date} · {bookingSubmittedRecord.time}</span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-800">
-                      <span className="text-slate-400 block mb-1">諮詢題目：</span>
-                      <p className="text-slate-200 leading-relaxed">{bookingSubmittedRecord.topic}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap justify-center gap-3 pt-2">
-                    <button
-                      onClick={() => setBookingSubmittedRecord(null)}
-                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all"
+              {drawnCards.length === 0 ? (
+                <div className="p-8 border border-dashed border-slate-800 rounded-xl text-center text-xs text-slate-500">
+                  尚未選擇牌卡。請在上方選單點擊牌卡加入牌陣。
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+                  {drawnCards.map((cItem, idx) => (
+                    <div
+                      key={cItem.id}
+                      className="bg-slate-950 border border-indigo-500/30 rounded-xl p-3 flex flex-col justify-between space-y-2 relative group shadow-md"
                     >
-                      再預約另一筆時段
-                    </button>
-                    {isReaderAuthenticated && (
                       <button
-                        onClick={() => setActiveTab('clients')}
-                        className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all"
+                        onClick={() => removeCardFromSpread(idx)}
+                        className="absolute top-1.5 right-1.5 text-slate-600 hover:text-rose-400"
                       >
-                        前往預約客戶管理查看
+                        <SvgIcon name="close" className="w-3.5 h-3.5" />
                       </button>
+
+                      <div className="text-xs font-semibold text-slate-200 pr-4 line-clamp-2">
+                        {idx + 1}. {cItem.name}
+                      </div>
+
+                      {deckType === 'tarot' && (
+                        <button
+                          onClick={() => toggleCardOrientation(idx)}
+                          className={`w-full py-1 text-[11px] font-semibold rounded border transition ${
+                            cItem.position === '正位'
+                              ? 'bg-emerald-950/80 border-emerald-700 text-emerald-300'
+                              : 'bg-rose-950/80 border-rose-700 text-rose-300'
+                          }`}
+                        >
+                          {cItem.position} (點擊切換)
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* DUAL-TRACK WORKSPACE: TRACK A (LEFT) & TRACK B (RIGHT) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* TRACK A: AI OBJECTIVE ANALYSIS */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 bg-indigo-950 border border-indigo-500/30 rounded-lg text-indigo-400">
+                        <SvgIcon name="sparkles" className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-sm font-bold text-indigo-300">Track A: AI 客觀規範解牌</h3>
+                    </div>
+
+                    <button
+                      onClick={handleRunAiAnalysis}
+                      disabled={isAiLoading}
+                      className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-lg text-xs font-medium transition flex items-center gap-1.5"
+                    >
+                      <SvgIcon name="sparkles" className="w-3.5 h-3.5" />
+                      {isAiLoading ? '解析中...' : '執行雙軌規範解析'}
+                    </button>
+                  </div>
+
+                  <div className="min-h-[260px] bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-300 leading-relaxed whitespace-pre-wrap overflow-y-auto max-h-[350px]">
+                    {trackAOutput || '尚未執行 AI 解析。點擊右上角按鈕將自動呼叫 Dify/Gemini 或備援離線引擎生成結構化解析報告。'}
+                  </div>
+                </div>
+
+                <div className="flex justify-end pt-2 border-t border-slate-800">
+                  <button
+                    onClick={copyTrackAToB}
+                    disabled={!trackAOutput}
+                    className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-300 text-xs rounded-lg border border-slate-700 transition flex items-center gap-1.5"
+                  >
+                    <SvgIcon name="copy" className="w-3.5 h-3.5" />
+                    一鍵複製摘要至 Track B
+                  </button>
+                </div>
+              </div>
+
+              {/* TRACK B: DIVINER INTUITION NOTES */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 bg-amber-950 border border-amber-500/30 rounded-lg text-amber-400">
+                        <SvgIcon name="book" className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-sm font-bold text-amber-300">Track B: 占卜師直覺與個案筆記</h3>
+                    </div>
+
+                    <button
+                      onClick={() => setRagDrawerOpen(true)}
+                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 rounded-lg text-xs font-medium transition flex items-center gap-1"
+                    >
+                      <SvgIcon name="sparkles" className="w-3.5 h-3.5" />
+                      RAG 相似案匹配 ({ragMatches.length})
+                    </button>
+                  </div>
+
+                  {/* Quick Tag Insert Buttons */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-slate-500">快捷插入:</span>
+                    {['[直覺畫面]', '[現場觀察]', '[能量警訊]', '[時間軸]'].map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => insertTagToTrackB(tag)}
+                        className="px-2 py-0.5 bg-slate-950 hover:bg-slate-800 text-amber-400 border border-slate-800 rounded text-[11px] transition"
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+
+                  <textarea
+                    rows={10}
+                    value={trackBInput}
+                    onChange={(e) => setTrackBInput(e.target.value)}
+                    placeholder="在此寫入占卜師個人直覺感應、現場訪談細節、案主特質觀察與綜合診斷筆記..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-200 placeholder-slate-600 focus:outline-none focus:border-amber-500/50 leading-relaxed"
+                  />
+                </div>
+
+                {/* Save to Case Library Loop */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 border-t border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-400">驗證追蹤天數:</span>
+                    <input
+                      type="number"
+                      value={verificationDaysInput}
+                      onChange={(e) => setVerificationDaysInput(e.target.value)}
+                      className="w-16 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-center text-slate-200"
+                    />
+                    <span className="text-xs text-slate-500">天</span>
+                  </div>
+
+                  <button
+                    onClick={handleSaveWorkspaceToCases}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20"
+                  >
+                    <SvgIcon name="check" className="w-4 h-4" />
+                    存檔至個案庫並關閉本案
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* RAG SIMILARITY SLIDE-OVER DRAWER */}
+            {ragDrawerOpen && (
+              <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex justify-end">
+                <div className="bg-slate-900 border-l border-slate-800 w-full max-w-md h-full p-6 space-y-5 overflow-y-auto shadow-2xl">
+                  <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+                    <div className="flex items-center gap-2">
+                      <div className="p-2 bg-indigo-950 border border-indigo-500/30 rounded-lg text-indigo-400">
+                        <SvgIcon name="sparkles" className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h3 className="text-base font-bold text-slate-100">RAG 歷史相似案智慧比對</h3>
+                        <p className="text-xs text-slate-400">依據當前牌陣與議題權重即時演算</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setRagDrawerOpen(false)}
+                      className="text-slate-500 hover:text-slate-300"
+                    >
+                      <SvgIcon name="close" className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  {ragMatches.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-slate-500">
+                      尚未抽出牌卡或案例庫無相似紀錄。
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {ragMatches.map(({ caseItem, matchPct, matchedCards }) => (
+                        <div
+                          key={caseItem.id}
+                          className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-amber-400">{caseItem.id}</span>
+                            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-700">
+                              匹配度: {matchPct}%
+                            </span>
+                          </div>
+
+                          <div className="text-xs text-slate-300 space-y-1">
+                            <p>
+                              <strong className="text-slate-400">議題:</strong> {caseItem.category}
+                            </p>
+                            <p>
+                              <strong className="text-slate-400">相同牌卡:</strong>{' '}
+                              {matchedCards.length > 0 ? matchedCards.join(', ') : '類同議題比對'}
+                            </p>
+                            <p className="text-slate-400 italic line-clamp-2">
+                              {caseItem.trackB}
+                            </p>
+                          </div>
+
+                          <div className="p-2.5 bg-slate-900 rounded-lg border border-slate-800 text-[11px] text-emerald-300">
+                            <strong>實證驗證結果 (準確度 {caseItem.accuracyScore}%):</strong>{' '}
+                            {caseItem.outcome}
+                          </div>
+
+                          <button
+                            onClick={() => {
+                              setTrackBInput(
+                                (prev) =>
+                                  `${prev}\n\n[RAG 引用相似案 ${caseItem.id}]\n${caseItem.trackB}`.trim()
+                              );
+                              setRagDrawerOpen(false);
+                            }}
+                            className="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs transition"
+                          >
+                            引用靈感至 Track B
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================================== */}
+        {/* TAB 3: CLIENT ROSTER                 */}
+        {/* ==================================== */}
+        {activeTab === 'clients' && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-100">預約客戶管理 CRM</h2>
+                <p className="text-xs text-slate-400">檢視並管理所有預約諮詢客戶之狀態</p>
+              </div>
+
+              {/* Status Filter Tabs */}
+              <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
+                <button
+                  onClick={() => setClientFilterTab('All')}
+                  className={`px-3 py-1.5 rounded-lg transition ${
+                    clientFilterTab === 'All'
+                      ? 'bg-indigo-600 text-white font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  全部 ({clients.length})
+                </button>
+                <button
+                  onClick={() => setClientFilterTab('Pending')}
+                  className={`px-3 py-1.5 rounded-lg transition ${
+                    clientFilterTab === 'Pending'
+                      ? 'bg-indigo-600 text-white font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  進行中與待諮詢 (
+                  {clients.filter((c) => c.status === '待諮詢' || c.status === '諮詢中').length})
+                </button>
+                <button
+                  onClick={() => setClientFilterTab('Completed')}
+                  className={`px-3 py-1.5 rounded-lg transition ${
+                    clientFilterTab === 'Completed'
+                      ? 'bg-indigo-600 text-white font-semibold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  已完成 ({clients.filter((c) => c.status === '已完成').length})
+                </button>
+              </div>
+            </div>
+
+            {/* Clients List */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredClients.map((c) => (
+                <div
+                  key={c.id}
+                  className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-mono text-slate-500">{c.id}</span>
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded font-semibold border ${
+                          c.status === '待諮詢'
+                            ? 'bg-amber-950 border-amber-700 text-amber-300'
+                            : c.status === '諮詢中'
+                            ? 'bg-indigo-950 border-indigo-700 text-indigo-300'
+                            : 'bg-emerald-950 border-emerald-700 text-emerald-300'
+                        }`}
+                      >
+                        {c.status}
+                      </span>
+                    </div>
+
+                    <div>
+                      <h4 className="text-base font-bold text-slate-100">{c.name}</h4>
+                      <p className="text-xs text-slate-400">{c.contact}</p>
+                    </div>
+
+                    <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs space-y-1">
+                      <div>
+                        <span className="text-slate-500">預約日期:</span>{' '}
+                        <strong className="text-slate-300">{c.date} ({c.slot})</strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">諮詢議題:</span>{' '}
+                        <strong className="text-slate-300">{c.category}</strong>
+                      </div>
+                      <p className="text-slate-400 pt-1 border-t border-slate-900 line-clamp-2">
+                        {c.background || '無背景簡述'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => handleLoadClientToWorkspace(c)}
+                    className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold transition"
+                  >
+                    載入雙軌解牌工作區
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ==================================== */}
+        {/* TAB 4: RAG CASE LIBRARY              */}
+        {/* ==================================== */}
+        {activeTab === 'cases' && (
+          <div className="space-y-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-100">RAG 歷史案例比對庫</h2>
+                <p className="text-xs text-slate-400">收錄過往精準占卜個案與長期實證結果</p>
+              </div>
+
+              {/* Search & Category Filter */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <select
+                  value={caseCategoryFilter}
+                  onChange={(e) => setCaseCategoryFilter(e.target.value)}
+                  className="bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="All">全部議題分類</option>
+                  <option value="感情與關係">感情與關係</option>
+                  <option value="事業與轉職">事業與轉職</option>
+                  <option value="財運與決策">財運與決策</option>
+                  <option value="自我探索與靈性">自我探索與靈性</option>
+                  <option value="流年綜合運勢">流年綜合運勢</option>
+                </select>
+
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={caseSearchTerm}
+                    onChange={(e) => setCaseSearchTerm(e.target.value)}
+                    placeholder="搜尋牌名、號碼或筆記..."
+                    className="w-full sm:w-60 bg-slate-900 border border-slate-800 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                  />
+                  <SvgIcon name="search" className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5" />
+                </div>
+              </div>
+            </div>
+
+            {/* Cases Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {filteredCases.map((c) => (
+                <div
+                  key={c.id}
+                  className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4 flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-amber-400">{c.id}</span>
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-slate-950 border border-slate-800 text-slate-400">
+                          {c.date}
+                        </span>
+                      </div>
+                      <span className="text-xs font-semibold text-indigo-300">{c.category}</span>
+                    </div>
+
+                    <div className="text-xs text-slate-400">
+                      案主: <span className="text-slate-200 font-medium">{c.clientName}</span> | 系統:{' '}
+                      <span className="text-slate-200">{c.spreadType}</span>
+                    </div>
+
+                    {/* Drawn Cards Badge */}
+                    <div className="flex flex-wrap gap-1.5">
+                      {c.drawnCards.map((card, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2 py-1 bg-slate-950 border border-slate-800 rounded text-[11px] text-slate-300"
+                        >
+                          {card.name} ({card.position})
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Track B Notes Preview */}
+                    <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-300 font-mono whitespace-pre-wrap line-clamp-3">
+                      {c.trackB}
+                    </div>
+
+                    {/* Outcome & Accuracy Bar */}
+                    <div className="p-3 bg-indigo-950/40 border border-indigo-500/30 rounded-xl space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-indigo-300 font-semibold">驗證結果與應驗紀錄</span>
+                        <span className="text-emerald-400 font-bold">
+                          準確度: {c.accuracyScore}%
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-300">{c.outcome}</p>
+
+                      <div className="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden">
+                        <div
+                          className="bg-emerald-500 h-full rounded-full"
+                          style={{ width: `${c.accuracyScore}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => setEditingCase({ ...c })}
+                    className="w-full py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs transition"
+                  >
+                    編輯驗證結果與準確度分數
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Edit Case Modal */}
+            {editingCase && (
+              <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+                  <h3 className="text-base font-bold text-slate-100">
+                    編輯案例驗證紀錄 ({editingCase.id})
+                  </h3>
+
+                  <form onSubmit={handleUpdateCaseFeedback} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">
+                        實際驗證與應驗結果描述
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={editingCase.outcome}
+                        onChange={(e) =>
+                          setEditingCase({ ...editingCase, outcome: e.target.value })
+                        }
+                        className="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-xs text-slate-100"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-slate-300 mb-1">
+                        準確度評分 (0 - 100 %)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={editingCase.accuracyScore}
+                        onChange={(e) =>
+                          setEditingCase({
+                            ...editingCase,
+                            accuracyScore: Number(e.target.value)
+                          })
+                        }
+                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100"
+                      />
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditingCase(null)}
+                        className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg text-xs"
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-5 py-2 bg-indigo-600 text-white rounded-lg text-xs font-medium"
+                      >
+                        儲存更新
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==================================== */}
+        {/* TAB 5: VERIFICATION LOOP             */}
+        {/* ==================================== */}
+        {activeTab === 'verification' && (
+          <div className="space-y-6">
+            {/* Top KPI Summary Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-1">
+                <span className="text-xs text-slate-400">累積建檔個案數</span>
+                <div className="text-2xl font-bold text-slate-100">{totalVerifiedCases}</div>
+                <span className="text-[10px] text-slate-500">已納入 RAG 比對資料庫</span>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-1">
+                <span className="text-xs text-slate-400">已驗證平均準確率</span>
+                <div className="text-2xl font-bold text-emerald-400">{avgAccuracy}%</div>
+                <span className="text-[10px] text-slate-500">高精準度驗證品質</span>
+              </div>
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-1">
+                <span className="text-xs text-slate-400">待追蹤提醒數</span>
+                <div className="text-2xl font-bold text-amber-400">{pendingFollowupsCount}</div>
+                <span className="text-[10px] text-slate-500">可發送 LINE 主動回訪</span>
+              </div>
+            </div>
+
+            {/* Verification Log Table */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+              <h3 className="text-base font-bold text-slate-100 border-b border-slate-800 pb-3">
+                30 天驗證追蹤日誌與 LINE 自動化回訪
+              </h3>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400">
+                      <th className="p-3">案例編號</th>
+                      <th className="p-3">建檔日期</th>
+                      <th className="p-3">案主名稱</th>
+                      <th className="p-3">諮詢議題</th>
+                      <th className="p-3">追蹤週期</th>
+                      <th className="p-3">應驗準確率</th>
+                      <th className="p-3">LINE 追蹤</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/50 text-slate-300">
+                    {cases.map((c) => (
+                      <tr key={c.id} className="hover:bg-slate-950/50">
+                        <td className="p-3 font-mono font-bold text-amber-400">{c.id}</td>
+                        <td className="p-3 text-slate-400">{c.date}</td>
+                        <td className="p-3 font-medium">{c.clientName}</td>
+                        <td className="p-3">{c.category}</td>
+                        <td className="p-3">{c.verificationDays || 30} 天期</td>
+                        <td className="p-3 font-semibold text-emerald-400">
+                          {c.accuracyScore}%
+                        </td>
+                        <td className="p-3">
+                          {c.followUpSent ? (
+                            <span className="text-slate-500 italic">已發送回訪</span>
+                          ) : (
+                            <button
+                              onClick={() => handleSendLineFollowUp(c.id)}
+                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[11px] font-medium transition flex items-center gap-1"
+                            >
+                              <SvgIcon name="send" className="w-3 h-3" />
+                              發送 LINE 回訪
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==================================== */}
+        {/* TAB 6: OPERATIONS AUTOMATION         */}
+        {/* ==================================== */}
+        {activeTab === 'automation' && (
+          <div className="space-y-6">
+            <div className="border-b border-slate-800 pb-4">
+              <h2 className="text-lg font-bold text-slate-100">營運自動化與 API 整合設定</h2>
+              <p className="text-xs text-slate-400">配置 Dify RAG、Gemini AI 與 Google Calendar 雙向同步</p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Dify.ai API Settings */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                  <h3 className="text-sm font-bold text-indigo-300">Dify.ai RAG API 串接</h3>
+                  <label className="flex items-center gap-2 text-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={apiConfig.difyEnabled}
+                      onChange={(e) =>
+                        setApiConfig({ ...apiConfig, difyEnabled: e.target.checked })
+                      }
+                      className="rounded border-slate-700 bg-slate-950 text-indigo-600 focus:ring-0"
+                    />
+                    <span className="text-slate-300">啟用 Dify.ai 優先解牌</span>
+                  </label>
+                </div>
+
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="block text-slate-400 mb-1">API Endpoint URL</label>
+                    <input
+                      type="text"
+                      value={apiConfig.difyEndpoint}
+                      onChange={(e) =>
+                        setApiConfig({ ...apiConfig, difyEndpoint: e.target.value })
+                      }
+                      className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-400 mb-1">App API Secret Key</label>
+                    <input
+                      type="password"
+                      value={apiConfig.difyKey}
+                      onChange={(e) => setApiConfig({ ...apiConfig, difyKey: e.target.value })}
+                      placeholder="app-xxxxxxxxxxxx"
+                      className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-100"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <button
+                      type="button"
+                      onClick={testDifyConnection}
+                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs transition"
+                    >
+                      測試 Dify 連線
+                    </button>
+                    {difyTestStatus && (
+                      <span className="text-xs text-indigo-400">{difyTestStatus}</span>
                     )}
                   </div>
                 </div>
-              ) : (
-                <form onSubmit={handleClientBookingSubmit} className="space-y-5">
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                    <div className="md:col-span-5">
-                      <label className="block text-xs font-bold text-slate-300 mb-2">1. 選擇或直接輸入預約日期</label>
-                      <HybridDateInput
-                        value={bookingDate}
-                        buttonLabel="日曆挑選"
-                        onChange={(val) => {
-                          setBookingDate(val);
-                          if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
-                            const nextSlots = getSlotsForDate(val);
-                            const firstFree = nextSlots.find(
-                              slot =>
-                                !clients.some(c => c.date === val && c.time === slot && c.status !== '已完成') &&
-                                !getGcalConflict(val, slot)
-                            );
-                            setBookingTimeSlot(firstFree || '');
-                          }
-                        }}
-                      />
-                      <div className="flex flex-wrap gap-1.5 mt-2">
-                        {[
-                          { label: '今天', dateStr: getLocalDateOffset(0) },
-                          { label: '明天', dateStr: getLocalDateOffset(1) },
-                          { label: '後天', dateStr: getLocalDateOffset(2) }
-                        ].map(({ label, dateStr }) => (
-                          <button
-                            key={dateStr}
-                            type="button"
-                            onClick={() => {
-                              setBookingDate(dateStr);
-                              const nextSlots = getSlotsForDate(dateStr);
-                              const firstFree = nextSlots.find(
-                                slot =>
-                                  !clients.some(c => c.date === dateStr && c.time === slot && c.status !== '已完成') &&
-                                  !getGcalConflict(dateStr, slot)
-                              );
-                              setBookingTimeSlot(firstFree || '');
-                            }}
-                            className={`text-[11px] px-2 py-0.5 rounded border transition-all ${
-                              bookingDate === dateStr
-                                ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300 font-bold'
-                                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
-                            }`}
-                          >
-                            {label} ({dateStr.slice(5).replace('-', '/')})
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+              </div>
 
-                    <div className="md:col-span-7">
-                      <label className="block text-xs font-bold text-slate-300 mb-2">
-                        2. 選擇諮詢時段 ({bookingDate} 可預約時段)
-                      </label>
-                      {(() => {
-                        const availableBookingSlots = getSlotsForDate(bookingDate).filter(slot => {
-                          const isBooked = clients.some(
-                            c => c.date === bookingDate && c.time === slot && c.status !== '已完成'
-                          );
-                          const gcalConflict = getGcalConflict(bookingDate, slot);
-                          return !isBooked && !gcalConflict;
-                        });
+              {/* Gemini API Settings */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                <div className="border-b border-slate-800 pb-3">
+                  <h3 className="text-sm font-bold text-amber-300">
+                    Google AI Studio (Gemini 2.5) API
+                  </h3>
+                </div>
 
-                        if (availableBookingSlots.length === 0) {
-                          return (
-                            <div className="p-3.5 rounded-xl border border-dashed border-slate-800 bg-slate-950/60 text-xs text-slate-400 text-center">
-                              {bookingDate} 目前無可預約時段，請選擇其他日期
-                            </div>
-                          );
-                        }
-
-                        const morningSlots = availableBookingSlots.filter(slot => {
-                          const startHour = parseInt(slot.split(':')[0], 10);
-                          return !isNaN(startHour) && startHour < 12;
-                        });
-                        const afternoonSlots = availableBookingSlots.filter(slot => {
-                          const startHour = parseInt(slot.split(':')[0], 10);
-                          return isNaN(startHour) || startHour >= 12;
-                        });
-
-                        const renderSlotButton = (slot) => {
-                          const isSelected = bookingTimeSlot === slot;
-                          return (
-                            <button
-                              key={slot}
-                              type="button"
-                              onClick={() => setBookingTimeSlot(slot)}
-                              className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
-                                isSelected
-                                  ? 'bg-indigo-600 border-indigo-400 text-white shadow-md'
-                                  : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-indigo-500/50'
-                              }`}
-                            >
-                              <Clock className="w-3.5 h-3.5" />
-                              {slot}
-                            </button>
-                          );
-                        };
-
-                        return (
-                          <div className="space-y-3">
-                            {morningSlots.length > 0 && (
-                              <div className="space-y-1.5">
-                                <span className="text-[11px] font-bold text-amber-300/90 flex items-center gap-1.5">
-                                  <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
-                                  上午時段 (12:00 前)
-                                </span>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                  {morningSlots.map(renderSlotButton)}
-                                </div>
-                              </div>
-                            )}
-
-                            {afternoonSlots.length > 0 && (
-                              <div className="space-y-1.5">
-                                <span className="text-[11px] font-bold text-indigo-300 flex items-center gap-1.5">
-                                  <span className="w-2 h-2 rounded-full bg-indigo-400 inline-block" />
-                                  下午 / 晚間時段 (12:00 後)
-                                </span>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                  {afternoonSlots.map(renderSlotButton)}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
-                    </div>
+                <div className="space-y-3 text-xs">
+                  <div>
+                    <label className="block text-slate-400 mb-1">Gemini API Key</label>
+                    <input
+                      type="password"
+                      value={apiConfig.geminiKey}
+                      onChange={(e) => setApiConfig({ ...apiConfig, geminiKey: e.target.value })}
+                      placeholder="AIzaSy..."
+                      className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-100"
+                    />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="p-3 bg-slate-950 rounded-lg text-slate-400 space-y-1">
+                    <p>當 Dify.ai 未啟用或金鑰為空時，系統將呼叫 Gemini 進行雙軌解析。</p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2">
+                    <button
+                      type="button"
+                      onClick={testGeminiConnection}
+                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-xs transition"
+                    >
+                      測試 Gemini 連線
+                    </button>
+                    {geminiTestStatus && (
+                      <span className="text-xs text-amber-400">{geminiTestStatus}</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Google Calendar & Schedule Management */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Google Calendar Busy Sync */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                <h3 className="text-sm font-bold text-slate-200 border-b border-slate-800 pb-3">
+                  Google Calendar 忙碌行程鎖定
+                </h3>
+
+                <form onSubmit={handleAddGcalBusy} className="space-y-3 text-xs">
+                  <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">您的稱呼 *</label>
+                      <label className="block text-slate-400 mb-1">鎖定日期</label>
                       <input
-                        type="text"
-                        required
-                        value={bookingName}
-                        onChange={(e) => setBookingName(e.target.value)}
-                        placeholder="例如：王小姐 / Alex"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                        type="date"
+                        value={gcalNewDate}
+                        onChange={(e) => setGcalNewDate(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-slate-100"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">聯絡方式 (LINE ID / 手機)</label>
-                      <input
-                        type="text"
-                        value={bookingContact}
-                        onChange={(e) => setBookingContact(e.target.value)}
-                        placeholder="請輸入 LINE ID 或手機號碼"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1.5">諮詢議題分類</label>
+                      <label className="block text-slate-400 mb-1">鎖定時段</label>
                       <select
-                        value={bookingCategory}
-                        onChange={(e) => setBookingCategory(e.target.value)}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                        value={gcalNewSlot}
+                        onChange={(e) => setGcalNewSlot(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-slate-100"
                       >
-                        <option value="感情與人際關係">感情與人際關係</option>
-                        <option value="職涯發展與轉職">職涯發展與轉職</option>
-                        <option value="創業合作與財務決策">創業合作與財務決策</option>
-                        <option value="個人成長與流年方向">個人成長與流年方向</option>
+                        {DEFAULT_SCHEDULE_SLOTS.map((s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1.5">想詢問的問題與目前背景簡述 *</label>
-                    <textarea
-                      rows={4}
-                      required
-                      value={bookingTopic}
-                      onChange={(e) => setBookingTopic(e.target.value)}
-                      placeholder="請簡述您目前遇到的情況與最想釐清的核心問題，系統將在諮詢時自動帶入占卜師工作台..."
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-100 focus:outline-none focus:border-indigo-500 leading-relaxed"
+                    <label className="block text-slate-400 mb-1">行程名稱簡述</label>
+                    <input
+                      type="text"
+                      value={gcalNewTitle}
+                      onChange={(e) => setGcalNewTitle(e.target.value)}
+                      placeholder="例如：私人進修研討會"
+                      className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-slate-100"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full py-3.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 text-white rounded-xl font-bold text-sm shadow-xl shadow-indigo-600/25 flex items-center justify-center gap-2 transition-all"
+                    className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium transition"
                   >
-                    <Send className="w-4 h-4" />
-                    送出預約
+                    新增私人行程（自動鎖定預約 Portal 時段）
                   </button>
                 </form>
-              )}
-            </div>
-          </div>
-        )}
 
-        {/* TAB 1: DUAL-TRACK WORKSPACE */}
-        {isReaderAuthenticated && activeTab === 'workspace' && (
-          <div className="space-y-6">
-            
-            {/* System & Client Banner */}
-            <div className="bg-slate-900 rounded-2xl border border-slate-800 p-4 lg:p-5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
-              <div className="flex items-center gap-4">
-                <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
-                  <button
-                    onClick={() => handleSystemChange('Tarot')}
-                    className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all ${
-                      divinationSystem === 'Tarot'
-                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    塔羅牌 (Tarot)
-                  </button>
-                  <button
-                    onClick={() => handleSystemChange('Lenormand')}
-                    className={`px-4 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all ${
-                      divinationSystem === 'Lenormand'
-                        ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    <Layers className="w-4 h-4" />
-                    雷諾曼 (Lenormand)
-                  </button>
-                </div>
-
-                <div className="h-8 w-px bg-slate-800 hidden sm:block" />
-
-                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400">當前案主:</span>
-                  <select
-                    value={activeClient ? activeClient.id : ''}
-                    onChange={(e) => {
-                      const found = clients.find(c => c.id === e.target.value);
-                      if (found) {
-                        setActiveClient(found);
-                        setConsultationTopic(found.topic);
-                        if (found.system !== divinationSystem) {
-                          handleSystemChange(found.system);
-                        }
-                      }
-                    }}
-                    className="bg-slate-950 border border-slate-700 text-slate-200 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:border-indigo-500 font-medium"
-                  >
-                    {clients.filter(c => c.status !== "已完成").length === 0 ? (
-                      <option value="">目前無待辦預約</option>
-                    ) : (
-                      clients
-                        .filter(c => c.status !== "已完成")
-                        .map(c => (
-                          <option key={c.id} value={c.id}>{c.name} - {c.topic}</option>
-                        ))
-                    )}
-                  </select>
+                <div className="space-y-2 pt-2 border-t border-slate-800 max-h-48 overflow-y-auto">
+                  <span className="text-xs font-semibold text-slate-400">已同步之忙碌列表:</span>
+                  {gcalBusy.map((g) => (
+                    <div
+                      key={g.id}
+                      className="p-2 bg-slate-950 rounded border border-slate-800 flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <span className="text-slate-300 font-semibold">{g.title}</span>
+                        <div className="text-slate-500 text-[11px]">
+                          {g.date} ({g.slot}) - {g.type}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleRemoveGcalBusy(g.id)}
+                        className="text-slate-500 hover:text-rose-400 p-1"
+                      >
+                        <SvgIcon name="trash" className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setSmartMatchDrawerOpen(!smartMatchDrawerOpen)}
-                  className="px-3.5 py-2 rounded-xl bg-indigo-950/60 border border-indigo-700/50 text-indigo-300 hover:bg-indigo-900/50 text-sm font-medium flex items-center gap-2 transition-all"
-                >
-                  <Search className="w-4 h-4" />
-                  RAG 歷史相似案靈感 ({matchedCases.length})
-                </button>
-                <button
-                  onClick={handleSaveToCRM}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 flex items-center gap-2 transition-all"
-                >
-                  <Send className="w-4 h-4" />
-                  存檔至個案庫
-                </button>
-              </div>
-            </div>
+              {/* Daily Consult Schedule Management */}
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+                <h3 className="text-sm font-bold text-slate-200 border-b border-slate-800 pb-3">
+                  每日諮詢時段與常態班表管理
+                </h3>
 
-            {/* SELECTION WORKSPACE & DRAWN CARDS PANELS */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              
-              {/* LEFT: CARD SELECTOR PANEL */}
-              <div className="lg:col-span-5 bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-4 shadow-xl flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <h2 className="font-bold text-slate-200 flex items-center gap-2 text-base">
-                      <Sliders className="w-5 h-5 text-indigo-400" />
-                      {divinationSystem === 'Tarot' ? '塔羅牌卡與正逆位選擇器' : '雷諾曼牌卡選擇器'}
-                    </h2>
-                    <span className="text-xs text-slate-400">
-                      {divinationSystem === 'Tarot' ? '78張全陣型支援' : '36張經典陣型'}
-                    </span>
-                  </div>
-
-                  {/* Context Topic Input */}
-                  <div className="mb-4">
-                    <label className="block text-xs font-semibold text-slate-400 mb-1">諮詢核心議題 / 題旨</label>
+                <div className="space-y-4 text-xs">
+                  <div className="flex items-center gap-3">
+                    <label className="text-slate-400">選擇設定日期:</label>
                     <input
-                      type="text"
-                      value={consultationTopic}
-                      onChange={(e) => setConsultationTopic(e.target.value)}
-                      placeholder="輸入案主諮詢題目..."
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-indigo-500"
+                      type="date"
+                      value={scheduleManageDate}
+                      onChange={(e) => setScheduleManageDate(e.target.value)}
+                      className="bg-slate-950 border border-slate-700 rounded p-1.5 text-slate-100"
                     />
                   </div>
 
-                  {/* Tarot Category & Orientation Controls */}
-                  {divinationSystem === 'Tarot' ? (
-                    <div className="space-y-3.5 bg-slate-950/70 p-4 rounded-xl border border-slate-800/80">
-                      
-                      {/* Category Tabs */}
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-400 mb-1.5">牌組類別篩選</label>
-                        <div className="flex flex-wrap gap-1.5">
-                          {[
-                            { id: 'ALL', label: '全部' },
-                            { id: '大阿爾卡納 (Major Arcana)', label: '大阿爾卡納' },
-                            { id: '權杖 (Wands)', label: '權杖' },
-                            { id: '聖杯 (Cups)', label: '聖杯' },
-                            { id: '寶劍 (Swords)', label: '寶劍' },
-                            { id: '錢幣 (Pentacles)', label: '錢幣' }
-                          ].map(cat => (
-                            <button
-                              key={cat.id}
-                              onClick={() => {
-                                setTarotCategoryFilter(cat.id);
-                                const list = cat.id === 'ALL' ? FULL_TAROT_DECK : FULL_TAROT_DECK.filter(c => c.category === cat.id);
-                                if (list.length > 0) setSelectedCardName(list[0].name);
-                              }}
-                              className={`px-2.5 py-1 text-xs rounded-md font-medium transition-all ${
-                                tarotCategoryFilter === cat.id
-                                  ? 'bg-indigo-600 text-white'
-                                  : 'bg-slate-900 text-slate-400 hover:bg-slate-800'
+                  <div className="flex items-center gap-3 p-3 bg-slate-950 rounded-lg border border-slate-800">
+                    <input
+                      type="checkbox"
+                      id="closeDayChk"
+                      checked={scheduleIsClosed}
+                      onChange={(e) => setScheduleIsClosed(e.target.checked)}
+                      className="rounded bg-slate-900 border-slate-700 text-rose-600 focus:ring-0"
+                    />
+                    <label htmlFor="closeDayChk" className="text-slate-300 font-medium cursor-pointer">
+                      將 {scheduleManageDate} 設為當日全天公休
+                    </label>
+                  </div>
+
+                  {!scheduleIsClosed && (
+                    <div>
+                      <span className="block text-slate-400 mb-2">勾選開放預約時段:</span>
+                      <div className="grid grid-cols-2 gap-2">
+                        {DEFAULT_SCHEDULE_SLOTS.map((s) => {
+                          const isChecked = scheduleActiveSlots.includes(s);
+                          return (
+                            <label
+                              key={s}
+                              className={`p-2 rounded border cursor-pointer flex items-center gap-2 transition ${
+                                isChecked
+                                  ? 'bg-indigo-950/60 border-indigo-700 text-indigo-300'
+                                  : 'bg-slate-950 border-slate-800 text-slate-500'
                               }`}
                             >
-                              {cat.label}
-                            </button>
-                          ))}
-                        </div>
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={() => toggleSlotCheckbox(s)}
+                                className="rounded bg-slate-900 border-slate-700 text-indigo-600 focus:ring-0"
+                              />
+                              {s}
+                            </label>
+                          );
+                        })}
                       </div>
-
-                      {/* Card Selector Dropdown */}
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-400 mb-1">選擇塔羅牌卡</label>
-                        <select
-                          value={selectedCardName}
-                          onChange={(e) => setSelectedCardName(e.target.value)}
-                          className="w-full bg-slate-900 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500 font-medium"
-                        >
-                          {filteredTarotCards.map(c => (
-                            <option key={c.name} value={c.name}>{c.name}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* Explicit Upright / Reversed Orientation Selector */}
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-400 mb-1.5 flex items-center justify-between">
-                          <span>牌卡正逆位設定 (Orientation)</span>
-                          <span className="text-[11px] text-indigo-400 font-normal">加入前請先定調</span>
-                        </label>
-                        <div className="grid grid-cols-2 gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedOrientation('正位')}
-                            className={`py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 border transition-all ${
-                              selectedOrientation === '正位'
-                                ? 'bg-emerald-950/80 border-emerald-500 text-emerald-300 shadow-md shadow-emerald-900/30 ring-2 ring-emerald-500/20'
-                                : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
-                            }`}
-                          >
-                            <ArrowUp className="w-4 h-4 text-emerald-400" />
-                            正位 (Upright)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedOrientation('逆位')}
-                            className={`py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 border transition-all ${
-                              selectedOrientation === '逆位'
-                                ? 'bg-amber-950/80 border-amber-500 text-amber-300 shadow-md shadow-amber-900/30 ring-2 ring-amber-500/20'
-                                : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-700'
-                            }`}
-                          >
-                            <RefreshCw className="w-4 h-4 text-amber-400 rotate-180" />
-                            逆位 (Reversed)
-                          </button>
-                        </div>
-                      </div>
-
-                    </div>
-                  ) : (
-                    /* Lenormand Selection */
-                    <div className="space-y-3 bg-slate-950/70 p-4 rounded-xl border border-slate-800/80">
-                      <label className="block text-xs font-semibold text-slate-400">選擇雷諾曼牌卡 (無正逆位區分)</label>
-                      <select
-                        value={selectedLenormandCard}
-                        onChange={(e) => setSelectedLenormandCard(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 text-slate-100 text-sm rounded-lg px-3 py-2 focus:outline-none focus:border-amber-500 font-medium"
-                      >
-                        {LENORMAND_DECK.map(c => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
-                      <p className="text-xs text-slate-400">雷諾曼傳統系統不使用逆位，由相鄰牌卡組合決定正負能量。</p>
                     </div>
                   )}
 
-                  {/* Spread Selector */}
-                  <div className="mt-4">
-                    <label className="block text-xs font-semibold text-slate-400 mb-1">牌陣配置</label>
-                    <select
-                      value={spreadType}
-                      onChange={(e) => setSpreadType(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
-                    >
-                      <option value="三牌陣 (過去/現在/未來)">三牌陣 (過去 / 現在 / 未來)</option>
-                      <option value="聖三角牌陣 (因果與建議)">聖三角牌陣 (原因 / 現況 / 建議)</option>
-                      <option value="十字牌陣 (身心靈/對立面)">十字對照牌陣 (核心 / 阻礙 / 潛意識 / 顯化)</option>
-                      <option value="自由多牌抽牌">自由多牌組合</option>
-                    </select>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleAddCard}
-                  className="w-full mt-4 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold text-sm shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all"
-                >
-                  <Plus className="w-5 h-5" />
-                  加入已抽牌卡清單
-                </button>
-              </div>
-
-              {/* RIGHT: DRAWN CARDS DISPLAY & QUICK-TOGGLE LIST */}
-              <div className="lg:col-span-7 bg-slate-900 rounded-2xl border border-slate-800 p-5 space-y-5 shadow-xl flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <div>
-                      <h2 className="font-bold text-slate-200 text-base flex items-center gap-2">
-                        <Layers className="w-5 h-5 text-purple-400" />
-                        已開牌陣卡片清單 ({drawnCards.length})
-                      </h2>
-                      {divinationSystem === 'Tarot' && (
-                        <p className="text-xs text-indigo-400 mt-0.5">提示：點擊卡片下方標籤可快速切換「正位 / 逆位」狀態</p>
-                      )}
-                    </div>
-                    {drawnCards.length > 0 && (
-                      <button
-                        onClick={() => setDrawnCards([])}
-                        className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        清空牌陣
-                      </button>
-                    )}
-                  </div>
-
-                  {drawnCards.length === 0 ? (
-                    <div className="border-2 border-dashed border-slate-800 rounded-2xl p-8 text-center space-y-2 my-4">
-                      <Compass className="w-10 h-10 text-slate-600 mx-auto animate-pulse" />
-                      <p className="text-sm font-medium text-slate-400">目前尚無選取牌卡</p>
-                      <p className="text-xs text-slate-400">請由左側選擇器挑選牌卡與正逆位後加入</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 my-3">
-                      {drawnCards.map((card, idx) => {
-                        const isReversed = card.orientation === '逆位';
-                        return (
-                          <div
-                            key={card.id}
-                            className={`p-3.5 rounded-xl border relative transition-all group ${
-                              divinationSystem === 'Tarot'
-                                ? isReversed
-                                  ? 'bg-amber-950/20 border-amber-500/40 hover:border-amber-400/80'
-                                  : 'bg-emerald-950/20 border-emerald-500/40 hover:border-emerald-400/80'
-                                : 'bg-slate-950 border-slate-800'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="text-[11px] font-mono text-slate-400">Position #{idx + 1}</span>
-                              <button
-                                onClick={() => handleRemoveCard(card.id)}
-                                className="text-slate-400 hover:text-rose-400 p-1 rounded-md hover:bg-slate-800"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-
-                            <div className="font-bold text-slate-100 text-base mb-2 truncate">
-                              {card.name}
-                            </div>
-
-                            {divinationSystem === 'Tarot' ? (
-                              <button
-                                onClick={() => handleToggleCardOrientation(card.id)}
-                                className={`w-full text-xs font-bold py-1.5 px-2.5 rounded-lg border flex items-center justify-between transition-all ${
-                                  isReversed
-                                    ? 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
-                                    : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
-                                }`}
-                                title="點擊直接切換正逆位"
-                              >
-                                <span className="flex items-center gap-1">
-                                  {isReversed ? (
-                                    <RefreshCw className="w-3 h-3 text-amber-400 rotate-180" />
-                                  ) : (
-                                    <ArrowUp className="w-3 h-3 text-emerald-400" />
-                                  )}
-                                  {card.orientation}
-                                </span>
-                                <span className="text-[10px] text-slate-400 underline decoration-dotted">點擊切換</span>
-                              </button>
-                            ) : (
-                              <span className="inline-block text-xs bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded border border-amber-500/20">
-                                經典雷諾曼
-                              </span>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* AI RAG Trigger Button */}
-                <div className="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    onClick={generateAIRagReading}
-                    disabled={isGeneratingAI}
-                    className="flex-1 min-w-[220px] py-2.5 px-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-500 hover:to-pink-500 disabled:opacity-60 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-indigo-600/25"
-                  >
-                    <Sparkles className={`w-4 h-4 ${isGeneratingAI ? 'animate-spin' : ''}`} />
-                    {isGeneratingAI
-                      ? (difyEnabled ? '正在檢索 Dify.ai RAG 知識庫...' : '正在生成 Track A 客觀解析...')
-                      : (difyEnabled ? '呼叫 Dify.ai RAG 知識庫生成 Track A 解析' : '生成 AI Track A 正逆位雙軌深度解析')}
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('booking')}
-                    className="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-all"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    客戶線上預約頁
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* DUAL TRACK SPLIT SCREEN OUTPUT (TRACK A vs TRACK B) */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              
-              {/* TRACK A: AI OBJECTIVE & CANONICAL READING */}
-              <div className="bg-slate-900 rounded-2xl border border-indigo-500/30 p-5 space-y-4 shadow-xl flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/30">
-                        <Bot className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-slate-100 text-base">Track A：AI 客觀規範解牌 (Canonical RAG)</h3>
-                        <p className="text-xs text-slate-400">標準牌意、正逆位關鍵能量、歷史客觀數據比對</p>
-                      </div>
-                    </div>
-                    <span className="text-xs bg-indigo-500/10 text-indigo-300 px-2.5 py-1 rounded-full border border-indigo-500/30 font-mono">
-                      {difyEnabled ? 'Dify RAG Active' : 'RAG Engine Active'}
-                    </span>
-                  </div>
-
-                  {aiAnalysisResult ? (
-                    <div className="mt-4 space-y-4 text-sm text-slate-300">
-                      <div className="space-y-3">
-                        <h4 className="text-xs font-bold text-indigo-400 uppercase tracking-wider">個牌正逆位能量分析</h4>
-                        {Array.isArray(aiAnalysisResult.cardBreakdowns) && aiAnalysisResult.cardBreakdowns.map((item, i) => (
-                          <div key={i} className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-1">
-                            <div className="flex items-center justify-between font-bold text-slate-200">
-                              <span>{safeText(item.card)}</span>
-                              <span className="text-xs text-slate-400 font-normal">{safeText(item.position)}</span>
-                            </div>
-                            <p className="text-xs text-indigo-300 font-medium">基調：{safeText(item.energyType)}</p>
-                            <p className="text-xs text-slate-300 leading-relaxed">{safeText(item.interpretation)}</p>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="bg-indigo-950/30 border border-indigo-500/30 p-3.5 rounded-xl space-y-1">
-                        <h4 className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
-                          <Compass className="w-4 h-4 text-indigo-400" />
-                          牌陣綜合邏輯與導向
-                        </h4>
-                        <p className="text-xs text-slate-200 leading-relaxed">{safeText(aiAnalysisResult.combinedSynthesis)}</p>
-                      </div>
-
-                      <div className="bg-amber-950/20 border border-amber-500/30 p-3 rounded-xl flex items-start gap-2.5">
-                        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                        <p className="text-xs text-amber-200 leading-relaxed">{safeText(aiAnalysisResult.riskWarning)}</p>
-                      </div>
-
-                    </div>
-                  ) : (
-                    <div className="py-12 text-center space-y-2 border border-dashed border-slate-800 rounded-xl mt-4">
-                      <Bot className="w-10 h-10 text-slate-700 mx-auto" />
-                      <p className="text-sm text-slate-400">尚未生成 AI 客觀解讀</p>
-                      <p className="text-xs text-slate-400">點擊上方「生成 AI Track A 解析」獲取牌陣正逆位能量報告</p>
-                    </div>
-                  )}
-                </div>
-
-                {aiAnalysisResult && (
-                  <button
-                    onClick={() => {
-                      const summaryText = `\n[AI客觀結構摘要]: ${aiAnalysisResult.combinedSynthesis}`;
-                      setIntuitiveNotes(prev => prev + summaryText);
-                      showToast("已將 AI 摘要一鍵匯入右側直覺筆記欄");
-                    }}
-                    className="w-full mt-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition-all"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    複製 AI 核心摘要至 Track B 筆記
-                  </button>
-                )}
-              </div>
-
-              {/* TRACK B: HUMAN INTUITION & CLIENT INTERACTION */}
-              <div className="bg-slate-900 rounded-2xl border border-emerald-500/30 p-5 space-y-4 shadow-xl flex flex-col justify-between">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                    <div className="flex items-center gap-2">
-                      <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                        <MessageSquare className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-slate-100 text-base">Track B：占卜師直覺與個案脈絡筆記</h3>
-                        <p className="text-xs text-slate-400">紀錄當下直覺畫面、案主微表情與現實互動細節</p>
-                      </div>
-                    </div>
-                    <span className="text-xs bg-emerald-500/10 text-emerald-300 px-2.5 py-1 rounded-full border border-emerald-500/30 font-mono">
-                      Human Intuition
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="text-[11px] text-slate-400 py-1">快速插入紀錄標籤：</span>
-                    {[
-                      "[直覺畫面] 視覺畫面感強烈",
-                      "[現場觀察] 案主對此牌反應強烈",
-                      "[能量警訊] 逆位牌呈現內在抗拒",
-                      "[時間軸] 預計 3 個月內顯化"
-                    ].map((tag, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setIntuitiveNotes(prev => (prev ? `${prev}\n${tag}：` : `${tag}：`))}
-                        className="text-[11px] bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 px-2.5 py-1 rounded-lg transition-all"
-                      >
-                        + {tag}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div>
-                    <textarea
-                      rows={9}
-                      value={intuitiveNotes}
-                      onChange={(e) => setIntuitiveNotes(e.target.value)}
-                      placeholder="在此輸入占卜師當下的直覺聯想、與 Track A 客觀牌義的異同對照，以及給案主的具體行動建議..."
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-500 leading-relaxed"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-3">
-                  <span className="text-[11px] text-slate-400">
-                    字數：{intuitiveNotes.length} 字 · 提交後自動完成本次預約
-                  </span>
-                  <button
-                    onClick={handleSaveToCRM}
-                    className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-lg shadow-emerald-600/20 transition-all"
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    同步筆記至 CRM 驗證庫
-                  </button>
-                </div>
-              </div>
-
-            </div>
-          </div>
-        )}
-
-        {/* TAB 2: CLIENT BOOKING MODULE */}
-        {isReaderAuthenticated && activeTab === 'clients' && (() => {
-          const pendingClients = clients.filter(c => c.status !== '已完成');
-          const completedClients = clients.filter(c => c.status === '已完成');
-
-          const renderClientCard = (client) => {
-            const isCompleted = client.status === '已完成';
-            const isInProgress = client.status === '諮詢中';
-
-            return (
-              <div
-                key={client.id}
-                className={`rounded-xl border p-5 space-y-4 transition-all ${
-                  isCompleted
-                    ? 'bg-slate-950/60 border-slate-800/70 opacity-85 hover:opacity-100'
-                    : 'bg-slate-950 border-slate-800 hover:border-indigo-500/40'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-indigo-400">{client.id}</span>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                      isCompleted
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                        : isInProgress
-                        ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                        : 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'
-                    }`}
-                  >
-                    {client.status}
-                  </span>
-                </div>
-
-                <div>
-                  <h3 className="text-lg font-bold text-slate-100">{client.name}</h3>
-                  <p className="text-xs text-slate-400 flex items-center gap-1 mt-1">
-                    <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    預約時段：{client.date} · {client.time}
-                  </p>
-                  <p className="text-xs text-slate-400 flex items-center gap-1 mt-1">
-                    <HelpCircle className="w-3.5 h-3.5 text-slate-500" />
-                    議題：{client.topic}
-                  </p>
-                </div>
-
-                <div className="pt-2 border-t border-slate-900 flex justify-between items-center">
-                  <span className="text-xs bg-slate-900 text-slate-300 px-2 py-1 rounded">
-                    系統: {client.system}
-                  </span>
-                  {isCompleted ? (
+                  <div className="flex flex-col sm:flex-row gap-2 pt-2">
                     <button
-                      onClick={() => setActiveTab('cases')}
-                      className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1"
+                      onClick={handleSaveDateSchedule}
+                      className="flex-1 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium transition"
                     >
-                      查看歸檔紀錄
-                      <ChevronRight className="w-4 h-4" />
+                      儲存此日期班表設定
                     </button>
-                  ) : (
                     <button
-                      onClick={() => {
-                        setClients(prev =>
-                          prev.map(item =>
-                            item.id === client.id ? { ...item, status: '諮詢中' } : item
-                          )
-                        );
-                        setActiveClient({ ...client, status: '諮詢中' });
-                        setConsultationTopic(client.topic);
-                        setDivinationSystem(client.system);
-                        setDrawnCards([]);
-                        setIntuitiveNotes("");
-                        setAiAnalysisResult(null);
-                        setActiveTab('workspace');
-                        showToast(`已載入 ${client.name} 至全新解牌工作區`);
-                      }}
-                      className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1"
+                      onClick={handleApplyAsDefaultSchedule}
+                      className="py-2 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition"
                     >
-                      開啟雙軌解牌
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          };
-
-          return (
-            <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6 shadow-xl">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-                    <Users className="w-6 h-6 text-indigo-400" />
-                    預約與客戶管理中心 (Client Roster)
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-1">依諮詢狀態分類管理排程，一鍵帶入雙軌解牌工作區</p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-                    {[
-                      { id: 'ALL', label: `全部 (${clients.length})` },
-                      { id: 'PENDING', label: `進行中 / 待諮詢 (${pendingClients.length})` },
-                      { id: 'COMPLETED', label: `已完成 (${completedClients.length})` }
-                    ].map(tab => (
-                      <button
-                        key={tab.id}
-                        onClick={() => setClientStatusFilter(tab.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                          clientStatusFilter === tab.id
-                            ? 'bg-indigo-600 text-white shadow'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    onClick={() => showToast("預約連結已複製！")}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold rounded-xl flex items-center gap-2 transition-all shadow-lg shadow-indigo-600/20"
-                  >
-                    <Plus className="w-4 h-4" />
-                    複製線上預約表單連結
-                  </button>
-                </div>
-              </div>
-
-              {(clientStatusFilter === 'ALL' || clientStatusFilter === 'PENDING') && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-amber-300 flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-amber-400" />
-                      諮詢中 / 待諮詢預約 ({pendingClients.length})
-                    </h3>
-                  </div>
-
-                  {pendingClients.length === 0 ? (
-                    <div className="border-2 border-dashed border-slate-800 rounded-2xl p-8 text-center space-y-2">
-                      <CheckCircle2 className="w-10 h-10 text-emerald-500/70 mx-auto" />
-                      <p className="text-sm font-bold text-slate-300">目前無待諮詢預約！</p>
-                      <p className="text-xs text-slate-400">所有排程皆已處理完畢</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                      {pendingClients.map(renderClientCard)}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {(clientStatusFilter === 'ALL' || clientStatusFilter === 'COMPLETED') && (
-                <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-emerald-400 flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      已完成諮詢 ({completedClients.length})
-                    </h3>
-                  </div>
-
-                  {completedClients.length === 0 ? (
-                    <div className="border border-dashed border-slate-800 rounded-xl p-6 text-center">
-                      <p className="text-xs text-slate-400">尚無已完成諮詢紀錄</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                      {completedClients.map(renderClientCard)}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })()}
-
-        {/* TAB 3: RAG CASE LIBRARY */}
-        {isReaderAuthenticated && activeTab === 'cases' && (
-          <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6 shadow-xl">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-              <div>
-                <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-                  <Database className="w-6 h-6 text-indigo-400" />
-                  RAG 歷史案例與正逆位驗證資料庫
-                </h2>
-                <p className="text-xs text-slate-400 mt-1">支援牌卡名稱、正逆位狀態與議題關鍵字語意檢索</p>
-              </div>
-              <div className="relative w-full sm:w-72">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                <input
-                  type="text"
-                  value={caseSearchTerm}
-                  onChange={(e) => setCaseSearchTerm(e.target.value)}
-                  placeholder="搜尋牌名、正逆位、議題..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {historicalCases
-                .filter(c => {
-                  const q = caseSearchTerm.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    c.clientName.toLowerCase().includes(q) ||
-                    c.topic.toLowerCase().includes(q) ||
-                    c.cards.some(card => `${card.name}${card.orientation}`.toLowerCase().includes(q)) ||
-                    c.tags.some(t => t.toLowerCase().includes(q))
-                  );
-                })
-                .map(c => (
-                  <div key={c.id} className="bg-slate-950 rounded-xl border border-slate-800 p-5 space-y-3 hover:border-indigo-500/40 transition-all">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-mono text-indigo-400">{c.id} · {c.system}</span>
-                      <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full font-bold">
-                        驗證準確度：{c.verificationScore}%
-                      </span>
-                    </div>
-
-                    <div>
-                      <h3 className="text-base font-bold text-slate-100">{c.clientName} — {c.topic}</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">{c.date}</p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {c.cards.map((card, idx) => (
-                        <span
-                          key={idx}
-                          className={`text-xs px-2.5 py-0.5 rounded-md border font-medium ${
-                            card.orientation === '逆位'
-                              ? 'bg-amber-950/40 border-amber-500/30 text-amber-300'
-                              : 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
-                          }`}
-                        >
-                          {card.name} ({card.orientation})
-                        </span>
-                      ))}
-                    </div>
-
-                    <p className="text-xs text-slate-300 bg-slate-900/80 p-3 rounded-lg border border-slate-800/80 leading-relaxed">
-                      <span className="font-bold text-indigo-300">AI 客觀摘要：</span>{c.aiSummary}
-                    </p>
-
-                    <div className="pt-1 text-xs text-emerald-400/90 flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      <span>後續追蹤：{c.verifiedOutcome}</span>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: VERIFICATION JOURNAL */}
-        {isReaderAuthenticated && activeTab === 'journal' && (
-          <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6 shadow-xl">
-            <div className="border-b border-slate-800 pb-4">
-              <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-                <BookOpen className="w-6 h-6 text-indigo-400" />
-                30天自動追蹤與雙軌驗證閉環 (Verification Loop)
-              </h2>
-              <p className="text-xs text-slate-400 mt-1">追蹤預測應驗率並自動觸發 LINE 回訪驗證訊息</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center space-y-1">
-                <span className="text-slate-400 text-xs">累積存檔個案數</span>
-                <p className="text-2xl font-extrabold text-indigo-400">{historicalCases.length} 件</p>
-              </div>
-              <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center space-y-1">
-                <span className="text-slate-400 text-xs">平均驗證準確率</span>
-                <p className="text-2xl font-extrabold text-emerald-400">92.4 %</p>
-              </div>
-              <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-center space-y-1">
-                <span className="text-slate-400 text-xs">等待 30 天回訪個案</span>
-                <p className="text-2xl font-extrabold text-amber-400">2 件</p>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <h3 className="font-bold text-slate-200 text-sm">已存檔個案驗證清單</h3>
-              {historicalCases.map(c => (
-                <div key={c.id} className="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-200 text-sm">{c.clientName} ({c.topic})</span>
-                      <span className="text-xs text-slate-400">{c.date}</span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1">已套用驗證評分：{c.verificationScore} 分</p>
-                  </div>
-                  <button
-                    onClick={() => showToast(`已發送 LINE 自動回訪訊息給 ${c.clientName}`)}
-                    className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg flex items-center gap-1.5 transition-all"
-                  >
-                    <Send className="w-3.5 h-3.5 text-emerald-400" />
-                    手動觸發 LINE 自動追蹤簡訊
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 5: AUTOMATION SETTINGS */}
-        {isReaderAuthenticated && activeTab === 'settings' && (
-          <div className="bg-slate-900 rounded-2xl border border-slate-800 p-6 space-y-6 shadow-xl">
-            <div className="border-b border-slate-800 pb-4">
-              <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2">
-                <Settings className="w-6 h-6 text-indigo-400" />
-                一站式營運與 RAG 自動化設定 (Operations & Automation)
-              </h2>
-              <p className="text-xs text-slate-400 mt-1">設定 Dify.ai RAG 知識庫、Gemini API、Google Calendar 連動與每日可諮詢時段</p>
-            </div>
-
-            <div className="space-y-6 max-w-2xl">
-
-              {/* Dify.ai RAG API Integration Panel */}
-              <div className="bg-slate-950 p-5 rounded-xl border border-purple-500/40 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-bold text-slate-100 text-sm flex items-center gap-2">
-                      <Bot className="w-4 h-4 text-purple-400" />
-                      Dify.ai RAG 知識庫與 Agent API 串接 (POST /v1/chat-messages)
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      開啟後，點擊「生成 Track A 解析」將優先向您的 Dify 專屬牌義典籍知識庫檢索並生成解答
-                    </p>
-                  </div>
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <span className={`text-xs font-bold ${difyEnabled ? 'text-purple-400' : 'text-slate-400'}`}>
-                      {difyEnabled ? '已啟用 Dify RAG' : '目前使用內建 Gemini'}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={difyEnabled}
-                      onChange={(e) => {
-                        setDifyEnabled(e.target.checked);
-                        showToast(e.target.checked ? "已切換為 Dify.ai RAG 知識庫引擎" : "已切換為內建 Gemini API 引擎");
-                      }}
-                      className="w-4 h-4 accent-purple-500 rounded"
-                    />
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                      Dify API Endpoint URL
-                    </label>
-                    <input
-                      type="text"
-                      value={difyApiUrl}
-                      onChange={(e) => setDifyApiUrl(e.target.value)}
-                      placeholder="https://api.dify.ai/v1/chat-messages"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-purple-500 font-mono"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                      Dify App API Secret Key (app-...) *
-                    </label>
-                    <input
-                      type="password"
-                      value={difyApiKey}
-                      onChange={(e) => setDifyApiKey(e.target.value)}
-                      placeholder="app-xxxxxxxxxxxxxxxx"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-purple-500 font-mono"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={isTestingDify}
-                    onClick={async () => {
-                      if (!difyApiKey.trim()) {
-                        showToast("請先輸入 Dify App API Key (app-...)！");
-                        return;
-                      }
-                      setIsTestingDify(true);
-                      try {
-                        const res = await fetch(difyApiUrl.trim() || 'https://api.dify.ai/v1/chat-messages', {
-                          method: 'POST',
-                          headers: {
-                            'Authorization': `Bearer ${difyApiKey.trim()}`,
-                            'Content-Type': 'application/json'
-                          },
-                          body: JSON.stringify({
-                            inputs: {},
-                            query: '請回覆「Dify RAG 占卜知識庫連線成功」',
-                            response_mode: 'blocking',
-                            user: 'connection-test'
-                          })
-                        });
-                        setIsTestingDify(false);
-                        if (res.ok) {
-                          setDifyEnabled(true);
-                          showToast("[成功] Dify.ai RAG API 連線驗證成功！已自動啟用");
-                        } else {
-                          showToast(`[失敗] Dify 連線失敗 (HTTP ${res.status})，請檢查 API Key`);
-                        }
-                      } catch (err) {
-                        setIsTestingDify(false);
-                        showToast(`[錯誤] Dify 連線錯誤：${err.message}`);
-                      }
-                    }}
-                    className="px-4 py-2 bg-purple-600 hover:bg-purple-500 disabled:opacity-60 text-white rounded-lg text-xs font-bold transition-all"
-                  >
-                    {isTestingDify ? '正在測試 Dify 連線...' : '測試 Dify.ai RAG API 連線'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Google AI Studio (Gemini API) Direct Integration */}
-              <div className="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-3">
-                <h3 className="font-bold text-slate-200 text-sm flex items-center gap-2">
-                  <Bot className="w-4 h-4 text-indigo-400" />
-                  Google AI Studio (Gemini API) 直接串接設定
-                </h3>
-                <p className="text-xs text-slate-400">
-                  貼上您在 Google AI Studio 申請的 API Key（自動安全儲存在本機瀏覽器），即可直接驅動 Track A 雙軌解牌。
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <input
-                    type="password"
-                    value={geminiApiKey}
-                    onChange={(e) => setGeminiApiKey(e.target.value)}
-                    placeholder="貼上 Google AI Studio API Key (AIza...)"
-                    className="flex-1 min-w-[220px] bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-indigo-500 font-mono"
-                  />
-                  <button
-                    type="button"
-                    disabled={isTestingGemini}
-                    onClick={async () => {
-                      if (!geminiApiKey.trim()) {
-                        showToast("請先貼上 Google AI Studio 的 API Key！");
-                        return;
-                      }
-                      setIsTestingGemini(true);
-                      try {
-                        const res = await fetch(
-                          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey.trim()}`,
-                          {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                              contents: [{ parts: [{ text: '請簡短回覆「Gemini API 連線成功」' }] }]
-                            })
-                          }
-                        );
-                        setIsTestingGemini(false);
-                        if (res.ok) {
-                          showToast("[成功] Google AI Studio API Key 驗證成功！已自動儲存");
-                        } else {
-                          const errData = await res.json().catch(() => ({}));
-                          showToast(`[失敗] 驗證失敗：${errData?.error?.message || `HTTP ${res.status}`}`);
-                        }
-                      } catch (err) {
-                        setIsTestingGemini(false);
-                        showToast(`[錯誤] 連線錯誤：${err.message}`);
-                      }
-                    }}
-                    className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white rounded-lg text-xs font-bold transition-all"
-                  >
-                    {isTestingGemini ? '驗證中...' : '儲存並測試 Gemini API'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Google Calendar Sync Panel */}
-              <div className="bg-slate-950 p-5 rounded-xl border border-indigo-500/40 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-bold text-slate-200 text-sm flex items-center gap-2">
-                      <Zap className="w-4 h-4 text-emerald-400" />
-                      Google Calendar 雙向日曆連動 (Free/Busy API 過濾)
-                    </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      自動讀取占卜師日曆上的私人/外部行程並隱藏忙碌時段；客戶預約後亦自動回寫至日曆
-                    </p>
-                  </div>
-                  <label className="inline-flex items-center gap-2 cursor-pointer">
-                    <span className="text-xs font-bold text-emerald-400">
-                      {gcalSyncEnabled ? '即時連動中' : '已暫停連動'}
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked={gcalSyncEnabled}
-                      onChange={(e) => {
-                        setGcalSyncEnabled(e.target.checked);
-                        showToast(e.target.checked ? "已啟用 Google Calendar Free/Busy 即時過濾" : "已暫停日曆忙碌過濾");
-                      }}
-                      className="w-4 h-4 accent-emerald-500 rounded"
-                    />
-                  </label>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800 items-end">
-                  <div className="sm:col-span-5">
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">模擬新增日曆私人行程</label>
-                    <input
-                      type="text"
-                      value={newGcalTitle}
-                      onChange={(e) => setNewGcalTitle(e.target.value)}
-                      placeholder="例如：[私人] 牙醫預約"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                  <div className="sm:col-span-3">
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">日期</label>
-                    <HybridDateInput
-                      value={newGcalDate}
-                      onChange={(val) => setNewGcalDate(val)}
-                      buttonLabel=""
-                      compact
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">時段</label>
-                    <select
-                      value={newGcalTime}
-                      onChange={(e) => setNewGcalTime(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
-                    >
-                      {getSlotsForDate(newGcalDate).map(s => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const titleText = newGcalTitle.trim() || "[私人行程] 外部約會";
-                        setGcalEvents(prev => [
-                          {
-                            id: `GCAL-${Math.floor(200 + Math.random() * 800)}`,
-                            title: titleText,
-                            date: newGcalDate,
-                            time: newGcalTime,
-                            source: "Google Calendar (FreeBusy)"
-                          },
-                          ...prev
-                        ]);
-                        setNewGcalTitle('');
-                        showToast(`已同步日曆行程「${titleText}」，客戶端將自動鎖定該時段`);
-                      }}
-                      className="w-full py-1.5 px-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-all"
-                    >
-                      + 同步行程
+                      套用為常態預設班表
                     </button>
                   </div>
                 </div>
-
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold text-slate-400 block">
-                    已同步之 Google Calendar 佔用行程 ({gcalEvents.length})：
-                  </span>
-                  <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                    {gcalEvents.map(ev => (
-                      <div
-                        key={ev.id}
-                        className="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs"
-                      >
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-emerald-400">{ev.date} {ev.time}</span>
-                          <span className="font-bold text-slate-200">{ev.title}</span>
-                          <span className="text-[10px] text-slate-500 bg-slate-950 px-2 py-0.5 rounded">{ev.source}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setGcalEvents(prev => prev.filter(item => item.id !== ev.id));
-                            showToast(`已移除日曆行程「${ev.title}」，該時段已重新開放客戶預約`);
-                          }}
-                          className="text-slate-400 hover:text-rose-400 p-1"
-                          title="移除行程並釋放時段"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
               </div>
-
-              {/* Reader Configurable Consultation Time Slots */}
-              {(() => {
-                const isCustomForDate = Object.prototype.hasOwnProperty.call(customDateSlots, scheduleManageDate);
-                const activeManageSlots = getSlotsForDate(scheduleManageDate);
-
-                return (
-                  <div className="bg-slate-950 p-5 rounded-xl border border-indigo-500/30 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <h3 className="font-bold text-slate-200 text-sm flex items-center gap-2">
-                          <Clock className="w-4 h-4 text-indigo-400" />
-                          每日可諮詢時段排程管理 (同步至客戶預約頁面)
-                        </h3>
-                        <p className="text-xs text-slate-400 mt-0.5">可針對不同日期單獨調整開放時段，或套用至常態預設班表</p>
-                      </div>
-                      {isCustomForDate && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextCustom = { ...customDateSlots };
-                            delete nextCustom[scheduleManageDate];
-                            setCustomDateSlots(nextCustom);
-                            if (bookingDate === scheduleManageDate) {
-                              setBookingTimeSlot(defaultTimeSlots[0] || '');
-                            }
-                            showToast(`已將 ${scheduleManageDate} 恢復為常態預設班表`);
-                          }}
-                          className="text-xs text-amber-300 hover:text-amber-200 underline decoration-dotted"
-                        >
-                          恢復套用常態預設
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <label className="text-xs font-bold text-slate-300 shrink-0">設定日期：</label>
-                        <div className="w-52">
-                          <HybridDateInput
-                            value={scheduleManageDate}
-                            onChange={(val) => setScheduleManageDate(val)}
-                            buttonLabel="挑選"
-                            compact
-                          />
-                        </div>
-                      </div>
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
-                          isCustomForDate
-                            ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                            : 'bg-indigo-500/10 text-indigo-300 border-indigo-500/30'
-                        }`}
-                      >
-                        {isCustomForDate ? `${scheduleManageDate} 專屬時段` : '目前使用常態預設班表'}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-end gap-3 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">開始時間</label>
-                        <input
-                          type="time"
-                          value={newSlotStart}
-                          onChange={(e) => setNewSlotStart(e.target.value)}
-                          className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                      <span className="text-slate-500 pb-2 text-xs">至</span>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">結束時間</label>
-                        <input
-                          type="time"
-                          value={newSlotEnd}
-                          onChange={(e) => setNewSlotEnd(e.target.value)}
-                          className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-indigo-500"
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!newSlotStart || !newSlotEnd) {
-                            showToast("請選擇完整的開始與結束時間");
-                            return;
-                          }
-                          if (newSlotStart >= newSlotEnd) {
-                            showToast("結束時間必須晚於開始時間");
-                            return;
-                          }
-                          const formatted = `${newSlotStart} - ${newSlotEnd}`;
-                          if (activeManageSlots.includes(formatted)) {
-                            showToast("此時段已存在於該日開放清單中");
-                            return;
-                          }
-                          const updatedForDate = [...activeManageSlots, formatted].sort();
-                          setCustomDateSlots(prev => ({
-                            ...prev,
-                            [scheduleManageDate]: updatedForDate
-                          }));
-                          if (bookingDate === scheduleManageDate && !bookingTimeSlot) {
-                            setBookingTimeSlot(formatted);
-                          }
-                          showToast(`已為 ${scheduleManageDate} 新增開放時段：${formatted}`);
-                        }}
-                        className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        新增該日時段
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDefaultTimeSlots(activeManageSlots);
-                          showToast("已將此組時段設為所有日期的常態預設班表");
-                        }}
-                        className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-medium transition-all"
-                      >
-                        設為常態預設
-                      </button>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-semibold text-slate-400">
-                          {scheduleManageDate} 開放時段 ({activeManageSlots.length} 個)：
-                        </span>
-                        {activeManageSlots.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setCustomDateSlots(prev => ({
-                                ...prev,
-                                [scheduleManageDate]: []
-                              }));
-                              if (bookingDate === scheduleManageDate) {
-                                setBookingTimeSlot('');
-                              }
-                              showToast(`已將 ${scheduleManageDate} 設為公休日（無開放時段）`);
-                            }}
-                            className="text-[11px] text-rose-400 hover:text-rose-300"
-                          >
-                            設為當日公休 (清空)
-                          </button>
-                        )}
-                      </div>
-
-                      {activeManageSlots.length === 0 ? (
-                        <p className="text-xs text-amber-400 bg-amber-950/20 border border-amber-500/20 rounded-lg p-3">
-                          {scheduleManageDate} 目前設為無開放時段（公休），客戶端選擇此日期時將無法預約。
-                        </p>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {activeManageSlots.map(slot => (
-                            <span
-                              key={slot}
-                              className="inline-flex items-center gap-2 bg-slate-900 border border-slate-700 text-slate-200 text-xs font-medium px-3 py-1.5 rounded-lg"
-                            >
-                              <Clock className="w-3.5 h-3.5 text-indigo-400" />
-                              {slot}
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const remaining = activeManageSlots.filter(s => s !== slot);
-                                  setCustomDateSlots(prev => ({
-                                    ...prev,
-                                    [scheduleManageDate]: remaining
-                                  }));
-                                  if (bookingDate === scheduleManageDate && bookingTimeSlot === slot) {
-                                    setBookingTimeSlot(remaining[0] || '');
-                                  }
-                                  showToast(`已移除 ${scheduleManageDate} 時段：${slot}`);
-                                }}
-                                className="text-slate-400 hover:text-rose-400 p-0.5 rounded"
-                                title="移除此時段"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
-              
-              {/* LINE & CRM Automation Settings */}
-              <div className="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-4">
-                <h3 className="font-bold text-slate-200 text-sm flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-yellow-400" />
-                  LINE 官方帳號與簡訊自動化追蹤
-                </h3>
-                
-                <div className="flex items-center justify-between py-2 border-b border-slate-900">
-                  <div>
-                    <p className="text-sm font-medium text-slate-200">諮詢完成後自動歸檔至 CRM</p>
-                    <p className="text-xs text-slate-400">儲存占卜紀錄時同時建立歷史比對索引</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={autoSendCRM}
-                    onChange={(e) => setAutoSendCRM(e.target.checked)}
-                    className="w-4 h-4 accent-indigo-600 rounded"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between py-2 border-b border-slate-900">
-                  <div>
-                    <p className="text-sm font-medium text-slate-200">開啟 LINE 30 天自動驗證回訪提醒</p>
-                    <p className="text-xs text-slate-400">系統將在占卜第30天自動傳送關懷訊息給案主</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={lineNotifyEnabled}
-                    onChange={(e) => setLineNotifyEnabled(e.target.checked)}
-                    className="w-4 h-4 accent-indigo-600 rounded"
-                  />
-                </div>
-
-                <div className="py-2">
-                  <label className="block text-sm font-medium text-slate-200 mb-1">自動驗證天數週期</label>
-                  <input
-                    type="number"
-                    value={verificationReminderDays}
-                    onChange={(e) => setVerificationReminderDays(Number(e.target.value))}
-                    className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100"
-                  />
-                </div>
-              </div>
-
             </div>
           </div>
         )}
-
       </main>
-
-      {/* RAG HISTORICAL MATCH DRAWER */}
-      {smartMatchDrawerOpen && (
-        <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[480px] bg-slate-900 border-l border-slate-800 shadow-2xl p-6 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <Database className="w-5 h-5 text-indigo-400" />
-                <h3 className="font-bold text-slate-100 text-base">RAG 歷史相似案智慧匹配</h3>
-              </div>
-              <button
-                onClick={() => setSmartMatchDrawerOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-4 overflow-y-auto max-h-[calc(100vh-180px)] pr-1">
-              <p className="text-xs text-slate-400">
-                對照目前開牌的【{drawnCards.map(c => `${c.name}(${c.orientation})`).join(', ')}】，找到最符合的歷史已驗證案例：
-              </p>
-
-              {matchedCases.map((mCase) => (
-                <div key={mCase.id} className="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/30">
-                      匹配度: {mCase.matchRate}%
-                    </span>
-                    <span className="text-xs text-slate-500">{mCase.date}</span>
-                  </div>
-
-                  <h4 className="font-bold text-slate-200 text-sm">{mCase.clientName} - {mCase.topic}</h4>
-
-                  <div className="flex flex-wrap gap-1">
-                    {mCase.cards.map((c, i) => (
-                      <span key={i} className="text-[11px] bg-slate-900 border border-slate-800 text-slate-300 px-2 py-0.5 rounded">
-                        {c.name} ({c.orientation})
-                      </span>
-                    ))}
-                  </div>
-
-                  <p className="text-xs text-slate-300 bg-slate-900/60 p-2.5 rounded border border-slate-800/80 leading-relaxed">
-                    {mCase.aiSummary}
-                  </p>
-
-                  <button
-                    onClick={() => {
-                      setIntuitiveNotes(prev => `${prev}\n[參考歷史案例 ${mCase.id}]: ${mCase.aiSummary}`);
-                      showToast(`已引用 ${mCase.id} 之解牌視角至 Track B 筆記`);
-                    }}
-                    className="w-full py-1.5 bg-slate-900 hover:bg-indigo-950/40 border border-slate-800 hover:border-indigo-500/40 text-indigo-300 text-xs font-medium rounded-lg transition-all flex items-center justify-center gap-1"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    引用此歷史靈感至 Track B 筆記
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-slate-800">
-            <button
-              onClick={() => setSmartMatchDrawerOpen(false)}
-              className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold"
-            >
-              關閉比對抽屜
-            </button>
-          </div>
-        </div>
-      )}
-
     </div>
   );
 }
