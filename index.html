@@ -65,6 +65,9 @@ textarea{min-height:90px;resize:vertical}
 .calgrid button:hover{border-color:var(--ind)}
 .calgrid button.sel{background:var(--ind);color:#fff}
 .calgrid button.today{border-color:var(--amb)}
+.calgrid button:disabled{opacity:.32;cursor:not-allowed}
+.calgrid button:disabled:hover{border-color:transparent}
+.slot.past{opacity:.4}
 .calfoot{display:flex;justify-content:space-between;margin-top:8px}
 .overlay{position:fixed;inset:0;background:rgba(2,6,23,.75);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal{background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:22px;width:100%;max-width:380px}
@@ -166,7 +169,7 @@ function getCard(s){ return ALL_CARDS.find(c=>c.id===s.id); }
 /* ============ 狀態 ============ */
 function defaultState(){
   return { v:2, updatedAt:0, clients:[], cases:[], busy:[],
-    schedule:{ defaults:[...DEFAULT_SLOTS], overrides:{} },
+    schedule:{ version:2, defaults:[...DEFAULT_SLOTS], overrides:{} },
     settings:{ difyEndpoint:'', difyKey:'', geminiKey:'' } };
 }
 function normalize(o){
@@ -175,8 +178,26 @@ function normalize(o){
   s.clients = Array.isArray(s.clients)?s.clients:[];
   s.cases = Array.isArray(s.cases)?s.cases:[];
   s.busy = Array.isArray(s.busy)?s.busy:[];
-  s.schedule = Object.assign({defaults:[...DEFAULT_SLOTS],overrides:{}}, s.schedule||{});
+  const storedScheduleVersion = s.schedule && s.schedule.version;
+  s.schedule = Object.assign({version:2,defaults:[...DEFAULT_SLOTS],overrides:{}}, s.schedule||{});
   s.schedule.overrides = s.schedule.overrides || {};
+  s.schedule.defaults = normalizeSlots(s.schedule.defaults);
+  if(!s.schedule.defaults.length) s.schedule.defaults = [...DEFAULT_SLOTS];
+  Object.keys(s.schedule.overrides).forEach(function(k){
+    const ov = s.schedule.overrides[k];
+    if(ov && Array.isArray(ov.slots)) ov.slots = normalizeSlots(ov.slots);
+  });
+  if(storedScheduleVersion !== 2){
+    // 一次性遷移：公開頁與後台統一以後台常態班表為準，移除舊版殘留的 17:00 / 21:00。
+    // 之後若占卜師在後台手動加回這兩個時段，version 已是 2，不會再被移除。
+    s.schedule.defaults = s.schedule.defaults.filter(function(x){ return x!=='17:00' && x!=='21:00'; });
+    if(!s.schedule.defaults.length) s.schedule.defaults = [...DEFAULT_SLOTS];
+    Object.keys(s.schedule.overrides).forEach(function(k){
+      const ov = s.schedule.overrides[k];
+      if(ov && Array.isArray(ov.slots)) ov.slots = ov.slots.filter(function(x){ return x!=='17:00' && x!=='21:00'; });
+    });
+    s.schedule.version = 2;
+  }
   s.settings = Object.assign({difyEndpoint:'',difyKey:'',geminiKey:''}, s.settings||{});
   return s;
 }
@@ -222,7 +243,34 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;
 function uid(){ return Math.random().toString(36).slice(2,9)+Date.now().toString(36); }
 function pad2(n){ return String(n).padStart(2,'0'); }
 function ymd(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
-function todayStr(){ return ymd(new Date()); }
+function normalizeSlot(t){
+  const m = String(t==null?'':t).trim().replace('：',':').match(/^(\d{1,2})(?::(\d{1,2}))?$/);
+  if(!m) return null;
+  const h = +m[1], mi = m[2]==null ? 0 : +m[2];
+  if(h>23 || mi>59) return null;
+  return pad2(h)+':'+pad2(mi);
+}
+function normalizeSlots(list){
+  if(!Array.isArray(list)) return [];
+  return [...new Set(list.map(normalizeSlot).filter(Boolean))].sort();
+}
+function parseSlotsInput(raw){
+  return normalizeSlots(String(raw||'').split(/[,，、\s]+/));
+}
+function taipeiNow(){
+  const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+  const v = {};
+  parts.forEach(function(x){ v[x.type]=x.value; });
+  return { date:v.year+'-'+v.month+'-'+v.day, minutes:(+v.hour)*60+(+v.minute) };
+}
+function todayStr(){ return taipeiNow().date; }
+function isPastDate(date){ return !!date && date < todayStr(); }
+function isPastSlot(date, slot){
+  const n = normalizeSlot(slot);
+  if(!date || !n) return false;
+  const now = taipeiNow();
+  return date < now.date || (date === now.date && toMin(n) <= now.minutes);
+}
 function addDays(s,n){ const [y,m,d]=s.split('-').map(Number); return ymd(new Date(y,m-1,d+n)); }
 function normDate(raw){
   const t = String(raw||'').trim().replace(/[\/.]/g,'-').replace(/年/g,'-').replace(/月/g,'-').replace(/日/g,'');
@@ -269,9 +317,10 @@ function slotsFor(date){
   const ov = state.schedule.overrides[date];
   if(ov && ov.closed) return [];
   const base = (ov && Array.isArray(ov.slots)) ? ov.slots : state.schedule.defaults;
-  return [...base].filter(isTime).sort();
+  return normalizeSlots(base);
 }
 function slotState(date, slot){
+  if(isPastSlot(date, slot)) return 'past';
   if(state.clients.some(c=>c.date===date && c.slot===slot && c.status!=='done')) return 'booked';
   const t = toMin(slot);
   if(state.busy.some(b=>b.date===date && t < toMin(b.end) && t+60 > toMin(b.start))) return 'busy';
@@ -374,6 +423,8 @@ function bookingView(){
   let slotsHTML = '';
   if(!date){
     slotsHTML = '<div class="empty">請先選擇諮詢日期</div>';
+  } else if(isPastDate(date)){
+    slotsHTML = '<div class="empty">過去日期無法預約，請選擇今天或之後的日期</div>';
   } else {
     const all = slotsFor(date);
     if(!all.length){
@@ -391,7 +442,7 @@ function bookingView(){
           if(st==='free'){
             slotsHTML += '<button class="slot '+(d.slot===s?'on':'')+'" data-act="pickSlot" data-slot="'+s+'">'+s+'<div class="small muted">可預約</div></button>';
           } else {
-            slotsHTML += '<div class="slot" style="opacity:.4">'+s+'<div class="small muted">'+(st==='booked'?'已被預約':'行程衝突')+'</div></div>';
+            slotsHTML += '<div class="slot'+(st==='past'?' past':'')+'" style="opacity:.4" aria-disabled="true">'+s+'<div class="small muted">'+(st==='past'?'已過期':st==='booked'?'已被預約':'行程衝突')+'</div></div>';
           }
         });
         slotsHTML += '</div></div>';
@@ -411,7 +462,8 @@ function bookingView(){
     for(let k=1;k<=days;k++){
       const s = cal.y+'-'+pad2(cal.m+1)+'-'+pad2(k);
       const cls = (s===sel?'sel ':'')+(s===td?'today':'');
-      cells += '<button class="'+cls+'" data-act="pickCal" data-date="'+s+'">'+k+'</button>';
+      const past = s < td;
+      cells += '<button class="'+cls+'" data-act="pickCal" data-date="'+s+'"'+(past?' disabled title="過去日期無法預約"':'')+'>'+k+'</button>';
     }
     calHTML = '<div class="calpop"><div class="calhead"><button class="btn ghost sm" data-act="calPrev">'+svg('left',14)+'</button><span>'+cal.y+' 年 '+(cal.m+1)+' 月</span><button class="btn ghost sm" data-act="calNext">'+svg('right',14)+'</button></div><div class="calgrid">'+cells+'</div><div class="calfoot"><button class="btn ghost sm" data-act="calToday">回到今天</button><button class="btn ghost sm" data-act="calClose">關閉</button></div></div>';
   }
@@ -666,9 +718,9 @@ Object.assign(actions, {
   calPrev(){ const d=new Date(ui.cal.y, ui.cal.m-1, 1); ui.cal={y:d.getFullYear(), m:d.getMonth()}; render(); },
   calNext(){ const d=new Date(ui.cal.y, ui.cal.m+1, 1); ui.cal={y:d.getFullYear(), m:d.getMonth()}; render(); },
   calToday(){ const n=new Date(); ui.cal={y:n.getFullYear(), m:n.getMonth()}; render(); },
-  pickCal(el){ ui.draft.date = el.dataset.date; ui.draft.slot=null; ui.calOpen=false; render(); },
+  pickCal(el){ if(isPastDate(el.dataset.date)){ toast('過去日期無法預約'); return; } ui.draft.date = el.dataset.date; ui.draft.slot=null; ui.calOpen=false; render(); },
   quickDate(el){ ui.draft.date = addDays(todayStr(), +el.dataset.off); ui.draft.slot=null; ui.calOpen=false; render(); },
-  pickSlot(el){ ui.draft.slot = el.dataset.slot; render(); },
+  pickSlot(el){ if(slotState(ui.draft.date, el.dataset.slot)!=='free'){ toast('此時段已不可預約，請重新選擇'); ui.draft.slot=null; return render(); } ui.draft.slot = el.dataset.slot; render(); },
   closeConfirm(){ ui.lastBooking=null; render(); },
   submitBooking(){
     const d = ui.draft;
@@ -677,6 +729,7 @@ Object.assign(actions, {
     if(!d.topic) return toast('請選擇諮詢議題');
     if(!d.date) return toast('請選擇諮詢日期');
     if(!d.slot) return toast('請選擇時段');
+    if(isPastSlot(d.date, d.slot)){ toast('此時段已過期，請重新選擇日期或時段'); d.slot=null; return render(); }
     if(slotState(d.date, d.slot)!=='free'){ toast('此時段已不可預約，請重新選擇'); d.slot=null; return render(); }
     const id = uid();
     const client = { id, name:d.name.trim(), contact:d.contact.trim(), topic:d.topic, background:d.background.trim(), date:d.date, slot:d.slot, status:'waiting', createdAt:Date.now() };
@@ -800,15 +853,15 @@ Object.assign(actions, {
   testDify(){ testConn('Dify', async()=>{ await callDify('連線測試，請回覆 OK'); }); },
   testGemini(){ testConn('Gemini', async()=>{ await callGemini('連線測試，請回覆 OK'); }); },
   saveDefaults(){
-    const list = document.getElementById('defSlots').value.split(',').map(s=>s.trim()).filter(isTime);
+    const list = parseSlotsInput(document.getElementById('defSlots').value);
     if(!list.length) return toast('請輸入正確格式，例如 10:00,11:00');
-    state.schedule.defaults = [...new Set(list)].sort();
+    state.schedule.defaults = list; state.schedule.version = 2;
     save(); render(); toast('已儲存常態班表');
   },
   schedSave(el){
-    const list = document.getElementById('schedSlots').value.split(',').map(s=>s.trim()).filter(isTime);
+    const list = parseSlotsInput(document.getElementById('schedSlots').value);
     if(!list.length) return toast('請輸入正確格式');
-    state.schedule.overrides[el.dataset.date] = { closed:false, slots:[...new Set(list)].sort() };
+    state.schedule.overrides[el.dataset.date] = { closed:false, slots:list };
     save(); render(); toast('已套用自訂時段');
   },
   schedClose(el){ state.schedule.overrides[el.dataset.date] = { closed:true, slots:[] }; save(); render(); toast('已設為公休'); },
@@ -851,6 +904,7 @@ document.addEventListener('change', e=>{
   if(fn==='draftDate'){
     const n = normDate(el.value);
     if(!n && el.value.trim()) toast('日期格式不正確，請輸入 YYYY-MM-DD');
+    if(n && isPastDate(n)) toast('過去日期無法預約，請選擇今天或之後的日期');
     ui.draft.date = n || ''; ui.draft.slot = null; render();
   } else if(fn==='draftTopic'){
     ui.draft.topic = el.value;
