@@ -336,6 +336,7 @@ function matchCases(spread, topic){
       const hit = (c.cards||[]).find(cc=>cc.id===sc.id);
       if(hit) score += (!!hit.rev===!!sc.rev) ? 2 : 1;
     });
+    if(score===0) return {c, pct:0};
     let pct = Math.round(score/(spread.length*2)*100);
     if(topic && c.topic===topic) pct += 10;
     return {c, pct:Math.min(pct,100)};
@@ -382,7 +383,8 @@ async function callGemini(prompt){
   return ((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');
 }
 async function callDify(prompt){
-  const base = state.settings.difyEndpoint.replace(/\/+$/,'');
+  let base = state.settings.difyEndpoint.trim().replace(/\/+$/,'');
+  if(!/\/v1$/.test(base)) base += '/v1';
   const r = await fetch(base+'/chat-messages',{
     method:'POST',
     headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.settings.difyKey},
@@ -399,16 +401,22 @@ async function runAnalysis(){
   const prompt = buildPrompt(r.spread, client);
   r.loading = true; r.note = ''; render();
   let result;
-  try{
-    let raw, source;
-    if(state.settings.difyEndpoint && state.settings.difyKey){ raw = await callDify(prompt); source='Dify RAG'; }
-    else if(state.settings.geminiKey){ raw = await callGemini(prompt); source='Gemini'; }
-    else { throw new Error('尚未設定 API，使用離線備援'); }
-    const o = parseLoose(raw);
-    result = { source, cards:o.cards.map(String), synthesis:String(o.synthesis||''), risk:String(o.risk||'') };
-  }catch(err){
+  const errors = [];
+  const attempts = [];
+  if(state.settings.difyEndpoint && state.settings.difyKey) attempts.push(['Dify RAG', ()=>callDify(prompt)]);
+  if(state.settings.geminiKey) attempts.push(['Gemini', ()=>callGemini(prompt)]);
+  for(const [source, fn] of attempts){
+    try{
+      const o = parseLoose(await fn());
+      result = { source, cards:o.cards.map(String), synthesis:String(o.synthesis||''), risk:String(o.risk||'') };
+      break;
+    }catch(err){ errors.push(source+'：'+err.message); }
+  }
+  if(!result){
     result = offlineAnalysis(r.spread, client);
-    r.note = '已改用離線備援：'+err.message+'（若為網路或 CORS 限制，可改由後端代理）';
+    r.note = '已改用離線備援'+(errors.length ? '（'+errors.join('；')+'）' : '：尚未設定 API');
+  } else if(errors.length){
+    r.note = errors.join('；')+'，已自動改用 '+result.source;
   }
   r.trackA = result;
   r.loading = false;
@@ -766,7 +774,12 @@ Object.assign(actions, {
     save(); render();
     toast(next ? '已存檔，切換至下一位：'+next.name : '已存檔，目前已無待諮詢客戶');
   },
-  setSys(el){ ui.reading.sys=el.dataset.sys; ui.reading.spread=[]; ui.reading.trackA=null; ui.reading.group='全部'; render(); },
+  setSys(el){
+    const r = ui.reading;
+    if(el.dataset.sys===r.sys) return;
+    if((r.spread.length || r.trackA || r.trackB.trim()) && !confirm('切換牌系將清空目前牌陣與 Track A 解讀，確定切換？')) return;
+    r.sys=el.dataset.sys; r.spread=[]; r.trackA=null; r.note=''; r.group='全部'; render();
+  },
   setGroup(el){ ui.reading.group=el.dataset.g; render(); },
   addCard(el){
     const r = ui.reading;
@@ -930,6 +943,13 @@ function setPath(path, value){
   obj[parts[parts.length-1]] = value;
 }
 
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && ui.loginOpen && e.target && e.target.id==='loginPass'){
+    e.preventDefault();
+    ui.loginPass = e.target.value;
+    actions.doLogin();
+  }
+});
 /* 點擊日曆以外區域時關閉日曆 */
 document.addEventListener('mousedown', e=>{
   if(!ui.calOpen) return;
