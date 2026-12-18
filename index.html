@@ -741,14 +741,14 @@ function opsView(){
           + slotChipsHTML(eff, 'toggleDaySlot', date)
           + '<button class="btn ghost sm" data-act="schedAsDefault" data-date="'+date+'">把這天的時段設為常態班表</button>'
         : '<div class="small muted">'+esc(date)+' 目前：'+mode+(eff.length?'（'+eff.join('、')+'）':'')+'</div>')
-    + '</div></div>'
+    + '</div>'
     + '<div class="card"><h2>Dify.ai RAG API</h2>'
     + '<div class="field"><label>Endpoint URL（例：https://api.dify.ai/v1）</label><input type="text" value="'+esc(s.difyEndpoint)+'" data-chg="setting" data-path="state.settings.difyEndpoint"></div>'
     + '<div class="field"><label>App API Secret Key</label><input type="password" value="'+esc(s.difyKey)+'" data-chg="setting" data-path="state.settings.difyKey"></div>'
     + '<button class="btn sm" data-act="testDify">連線測試</button></div>'
     + '<div class="card"><h2>Google AI Studio (Gemini API)</h2>'
     + '<div class="field"><label>API 金鑰</label><input type="password" value="'+esc(s.geminiKey)+'" data-chg="setting" data-path="state.settings.geminiKey"></div>'
-    + '<button class="btn sm" data-act="testGemini">連線測試</button></div>'
+    + '<button class="btn sm" data-act="testGemini">連線測試</button></div></div>'
     + '<div><div class="card"><h2>Google 日曆雙向連動（模擬）</h2>'
     + '<div class="small muted" style="margin-bottom:10px">目前以本機模擬忙碌行程，新增後會即時鎖定客戶端的對應時段。</div>'
     + '<div class="row" style="margin-bottom:10px"><input type="text" id="busyDate" placeholder="YYYY-MM-DD" style="max-width:150px"><input type="time" id="busyStart" value="09:00" style="max-width:110px"><input type="time" id="busyEnd" value="10:00" style="max-width:110px"></div>'
