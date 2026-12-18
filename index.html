@@ -178,7 +178,7 @@ function getCard(s){ return ALL_CARDS.find(c=>c.id===s.id); }
 function defaultState(){
   return { v:2, updatedAt:0, clients:[], cases:[], busy:[],
     schedule:{ version:2, defaults:[...DEFAULT_SLOTS], overrides:{} },
-    settings:{ difyEndpoint:'', difyKey:'', geminiKey:'' } };
+    settings:{ difyEndpoint:'https://api.dify.ai/v1', difyKey:'', geminiKey:'' } };
 }
 function normalize(o){
   const d = defaultState();
@@ -206,7 +206,8 @@ function normalize(o){
     });
     s.schedule.version = 2;
   }
-  s.settings = Object.assign({difyEndpoint:'',difyKey:'',geminiKey:''}, s.settings||{});
+  s.settings = Object.assign({difyEndpoint:'https://api.dify.ai/v1',difyKey:'',geminiKey:''}, s.settings||{});
+  if(!s.settings.difyEndpoint) s.settings.difyEndpoint='https://api.dify.ai/v1';
   return s;
 }
 let state = normalize(JSON.parse(localStorage.getItem(LS_KEY) || 'null'));
@@ -409,14 +410,30 @@ async function callGemini(prompt){
 async function callDify(prompt){
   let base = state.settings.difyEndpoint.trim().replace(/\/+$/,'');
   if(!/\/v1$/.test(base)) base += '/v1';
-  const r = await fetch(base+'/chat-messages',{
-    method:'POST',
-    headers:{'Content-Type':'application/json','Authorization':'Bearer '+state.settings.difyKey},
+  const headers = {'Content-Type':'application/json','Authorization':'Bearer '+state.settings.difyKey};
+  // Chatflow / Chatbot 型 app
+  let r = await fetch(base+'/chat-messages',{
+    method:'POST', headers,
     body:JSON.stringify({inputs:{},query:prompt,response_mode:'blocking',user:'divination-owner'})
   });
-  if(!r.ok) throw new Error('Dify HTTP '+r.status);
-  const j = await r.json();
-  return j.answer || '';
+  if(r.ok){ const j = await r.json(); if(j.answer) return j.answer; }
+  const chatStatus = r.status;
+  // Workflow 型 app：/workflows/run，輸入變數名稱依開始節點定義逐一嘗試
+  for(const varName of ['query','question','input','text','prompt']){
+    const inputs = {}; inputs[varName] = prompt;
+    r = await fetch(base+'/workflows/run',{
+      method:'POST', headers,
+      body:JSON.stringify({inputs,response_mode:'blocking',user:'divination-owner'})
+    });
+    if(r.ok){
+      const j = await r.json();
+      const out = (j.data && j.data.outputs) || {};
+      const val = out.text || out.answer || out.output || out.result || Object.values(out).find(v=>typeof v==='string');
+      if(val) return val;
+    }
+    if(r.status===401 || r.status===403) break;
+  }
+  throw new Error('Dify HTTP '+chatStatus+'（chat）/ '+r.status+'（workflow），請確認 app 已發布且金鑰正確');
 }
 async function runAnalysis(){
   const r = ui.reading;
