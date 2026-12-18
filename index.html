@@ -206,13 +206,29 @@ let fbDb = null;
 let applyingRemote = false;
 
 const ui = {
-  loggedIn:false, tab:'portal', loginOpen:false, loginPass:'', loginErr:'',
+  loggedIn:false, tab:'roster', loginOpen:false, loginPass:'', loginErr:'',
   draft:{ date:'', slot:null, name:'', contact:'', topic:'', background:'' },
   lastBooking:null, calOpen:false, cal:null, rosterFilter:'active',
-  activeClientId:null, libQuery:'', logFilter:'all', schedDate:'', drawer:false,
+  activeClientId:null, libQuery:'', logFilter:'all', schedDate:'', drawer:false, cardQuery:'', libOpenId:null,
   reading:{ sys:'tarot', group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' }
 };
 
+const UI_KEY = LS_KEY + '-ui-draft';
+function persistUI(){
+  try{ localStorage.setItem(UI_KEY, JSON.stringify({loggedIn:ui.loggedIn, tab:ui.tab, activeClientId:ui.activeClientId, reading:ui.reading})); }catch(e){}
+}
+function restoreUI(){
+  try{
+    const o = JSON.parse(localStorage.getItem(UI_KEY) || 'null');
+    if(o){
+      ui.loggedIn = !!o.loggedIn;
+      if(o.tab) ui.tab = o.tab;
+      ui.activeClientId = o.activeClientId || null;
+      if(o.reading && Array.isArray(o.reading.spread)) ui.reading = Object.assign(ui.reading, o.reading, {loading:false});
+    }
+  }catch(e){}
+  if(!ui.draft.date) ui.draft.date = addDays(todayStr(), 1);
+}
 function save(){
   state.updatedAt = Date.now();
   localStorage.setItem(LS_KEY, JSON.stringify(state));
@@ -321,7 +337,7 @@ function slotsFor(date){
 }
 function slotState(date, slot){
   if(isPastSlot(date, slot)) return 'past';
-  if(state.clients.some(c=>c.date===date && c.slot===slot && c.status!=='done')) return 'booked';
+  if(state.clients.some(c=>c.date===date && c.slot===slot && ['waiting','consulting'].includes(c.status))) return 'booked';
   const t = toMin(slot);
   if(state.busy.some(b=>b.date===date && t < toMin(b.end) && t+60 > toMin(b.start))) return 'busy';
   return 'free';
@@ -450,7 +466,7 @@ function bookingView(){
           if(st==='free'){
             slotsHTML += '<button class="slot '+(d.slot===s?'on':'')+'" data-act="pickSlot" data-slot="'+s+'">'+s+'<div class="small muted">可預約</div></button>';
           } else {
-            slotsHTML += '<div class="slot'+(st==='past'?' past':'')+'" style="opacity:.4" aria-disabled="true">'+s+'<div class="small muted">'+(st==='past'?'已過期':st==='booked'?'已被預約':'行程衝突')+'</div></div>';
+            slotsHTML += '<div class="slot'+(st==='past'?' past':'')+'" style="opacity:.4" aria-disabled="true">'+s+'<div class="small muted">'+(st==='past'?'已過期':'不可預約')+'</div></div>';
           }
         });
         slotsHTML += '</div></div>';
@@ -483,11 +499,13 @@ function bookingView(){
       + '<div class="small">聯絡方式：'+esc(b.contact)+'</div>'
       + '<div class="small">議題：'+esc(b.topic)+'</div>'
       + '<div class="small">時間：'+esc(b.date)+' '+esc(b.slot)+'</div>'
-      + '<div class="small muted" style="margin-top:6px">已加入待諮詢清單，並同步寫入日曆模擬行程。</div>'
-      + '<button class="btn ghost sm" style="margin-top:8px" data-act="closeConfirm">關閉</button></div>';
+      + '<div class="small">預約編號：'+esc(String(b.id).slice(0,8).toUpperCase())+'</div>'
+      + '<div class="small muted" style="margin-top:6px">占卜師將以你留下的聯絡方式與你確認；如需改期，請提前聯絡占卜師，或按下方取消此預約後重新預約。</div>'
+      + '<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="cancelBooking">取消此預約</button><button class="btn ghost sm" data-act="closeConfirm">關閉</button></div></div>';
   }
-  return '<div class="grid2"><div>'
-    + '<div class="card"><h2>線上占卜諮詢預約</h2>'
+  const intro = ui.loggedIn ? '' : '<div class="card"><h2>線上占卜諮詢</h2><div class="small muted">線上進行，每個時段約 60 分鐘。流程：選擇日期與時段 → 填寫諮詢資料 → 送出後占卜師以你留下的聯絡方式確認。費用與付款方式由占卜師確認時說明。</div></div>';
+  return intro + confirm + '<div class="grid2"><div>'
+    + '<div class="card"><h2>選擇日期與時段</h2>'
     + '<div class="field"><label>諮詢日期（可輸入 YYYY-MM-DD 或 YYYY/MM/DD）</label>'
     + '<div class="row"><input class="grow" type="text" value="'+esc(d.date)+'" placeholder="YYYY-MM-DD" data-chg="draftDate" style="max-width:220px">'
     + '<button class="btn ghost sm" data-act="openCal">'+svg('cal',14)+'日曆</button></div>'
@@ -503,7 +521,6 @@ function bookingView(){
     + '<div class="field"><label>問題背景簡述</label><textarea data-in="ui.draft.background" placeholder="簡要描述你想問的情況">'+esc(d.background)+'</textarea></div>'
     + '<button class="btn" data-act="submitBooking">'+svg('send',14)+'送出預約</button>'
     + '</div>'
-    + confirm
     + '</div></div>';
 }
 
@@ -514,17 +531,18 @@ function readingView(){
   const deck = DECKS[r.sys];
   let pool = deck;
   if(r.sys==='tarot' && r.group!=='全部') pool = deck.filter(c=>c.group===r.group);
+  if(ui.cardQuery.trim()) pool = pool.filter(c=>c.name.includes(ui.cardQuery.trim()));
   const inSpread = new Set(r.spread.map(s=>s.id));
-  const pickHTML = pool.map(c=>{
+  const pickHTML = pool.length ? pool.map(c=>{
     const full = r.spread.length>=6 && !inSpread.has(c.id);
     return '<button class="pcard" data-act="addCard" data-id="'+c.id+'" '+((inSpread.has(c.id)||full)?'disabled':'')+'>'+esc(c.name)+'<div class="muted small">'+esc(c.group)+'</div></button>';
-  }).join('');
+  }).join('') : '<div class="empty">找不到符合的牌</div>';
   const spreadHTML = r.spread.length ? r.spread.map((s,i)=>{
     const c = getCard(s);
     const orient = r.sys==='tarot'
       ? '<button class="orient '+(s.rev?'rev':'')+'" data-act="toggleRev" data-id="'+s.id+'">'+(s.rev?'逆位':'正位')+'</button>'
       : '<span class="badge">無正逆位</span>';
-    return '<div class="scard"><span class="badge">'+(i+1)+'</span><div class="nm"><b>'+esc(c.name)+'</b><div class="small muted">'+esc(s.rev&&c.rv?c.rv:c.up)+'</div></div>'+orient+'<button class="btn ghost sm" data-act="removeCard" data-id="'+s.id+'">'+svg('x',12)+'</button></div>';
+    return '<div class="scard"><span class="badge">'+(i+1)+' · '+['現況','關鍵','建議','外在影響','內在狀態','結果'][i]+'</span><div class="nm"><b>'+esc(c.name)+'</b><div class="small muted">'+esc(s.rev&&c.rv?c.rv:c.up)+'</div></div>'+orient+'<button class="btn ghost sm" data-act="removeCard" data-id="'+s.id+'">'+svg('x',12)+'</button></div>';
   }).join('') : '<div class="empty">尚未開牌，可從下方選取或隨機抽牌</div>';
   let trackAHTML = '<div class="empty">按下「產生 Track A 解讀」取得客觀解讀</div>';
   if(r.loading) trackAHTML = '<div class="row"><span class="spinner"></span>解讀產生中...</div>';
@@ -547,9 +565,10 @@ function readingView(){
     + '<div>'+(client? '<b>個案：'+esc(client.name)+'</b> <span class="muted small">'+esc(client.topic)+' / '+esc(client.date)+' '+esc(client.slot)+'</span><div class="small muted">背景：'+esc(client.background||'無')+'</div>' : '<span class="muted">尚未載入個案（可於「預約客戶管理」載入）</span>')+'</div>'
     + '<button class="btn ghost sm" data-act="toggleDrawer">'+svg('moon',12)+'RAG 歷史相似案</button></div></div>'
     + '<div class="grid2"><div class="card"><h2>開牌與選牌</h2>'
-    + '<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="drawRandom">'+svg('shuffle',12)+'隨機抽 3 張</button><button class="btn ghost sm" data-act="clearSpread">清空牌陣</button><span class="muted small">'+r.spread.length+' / 6</span></div>'
+    + '<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="drawRandom" data-n="1">'+svg('shuffle',12)+'隨機抽 1 張</button><button class="btn sm" data-act="drawRandom" data-n="3">隨機抽 3 張</button><button class="btn sm" data-act="drawRandom" data-n="5">隨機抽 5 張</button><button class="btn ghost sm" data-act="clearSpread">清空牌陣</button><span class="muted small">'+r.spread.length+' / 6</span></div>'
     + (r.sys==='tarot' ? '<div class="chips" style="margin-bottom:10px">'+['全部','大阿爾卡納','權杖','聖杯','寶劍','錢幣'].map(g=>'<button class="chip '+(r.group===g?'on':'')+'" data-act="setGroup" data-g="'+g+'">'+g+'</button>').join('')+'</div>' : '')
-    + '<div class="pickgrid">'+pickHTML+'</div>'
+    + '<div class="field"><input type="text" value="'+esc(ui.cardQuery)+'" placeholder="搜尋牌名，例：魔術師" data-in="ui.cardQuery" data-live="cards"></div>'
+    + '<div class="pickgrid" id="pickGrid">'+pickHTML+'</div>'
     + '<h3>已開牌陣</h3><div class="spread">'+spreadHTML+'</div></div>'
     + '<div><div class="card"><h2>Track A：AI 客觀規範解讀</h2>'
     + '<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="runA" '+(r.loading?'disabled':'')+'>產生 Track A 解讀</button></div>'
@@ -561,6 +580,17 @@ function readingView(){
     + '</div></div></div>'
     + (ui.drawer? drawerHTML() : '');
 }
+function renderPickGrid(){
+  const el = document.getElementById('pickGrid'); if(!el) return;
+  const r = ui.reading; let pool = DECKS[r.sys];
+  if(r.sys==='tarot' && r.group!=='全部') pool = pool.filter(c=>c.group===r.group);
+  if(ui.cardQuery.trim()) pool = pool.filter(c=>c.name.includes(ui.cardQuery.trim()));
+  const inSpread = new Set(r.spread.map(x=>x.id));
+  el.innerHTML = pool.length ? pool.map(c=>{
+    const full = r.spread.length>=6 && !inSpread.has(c.id);
+    return '<button class="pcard" data-act="addCard" data-id="'+c.id+'" '+((inSpread.has(c.id)||full)?'disabled':'')+'>'+esc(c.name)+'<div class="muted small">'+esc(c.group)+'</div></button>';
+  }).join('') : '<div class="empty">找不到符合的牌</div>';
+}
 function drawerHTML(){
   const r = ui.reading;
   const client = state.clients.find(c=>c.id===ui.activeClientId);
@@ -571,7 +601,7 @@ function drawerHTML(){
       + '<div class="small muted">'+esc(c.topic)+' / '+esc(c.date)+'</div>'
       + '<div class="small" style="margin:4px 0">'+(c.cards||[]).map(x=>{const cd=getCard(x); return esc(cd?cd.name:'')+(x.rev?'(逆)':'');}).join('、')+'</div>'
       + '<button class="btn ghost sm" data-act="citeCase" data-id="'+c.id+'">'+svg('copy',12)+'引用至 Track B</button></div>';
-  }).join('') : '<div class="empty">目前牌陣尚無相似案例</div>';
+  }).join('') : '<div class="empty">'+(r.spread.length?'目前牌陣尚無相似案例':'請先開牌，再查看歷史相似案')+'</div>';
   return '<div class="drawer"><div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0;font-size:17px">RAG 歷史相似案智慧匹配</h2><button class="btn ghost sm" data-act="toggleDrawer">'+svg('x',12)+'</button></div>'
     + '<div class="small muted" style="margin-bottom:10px">依牌卡與正逆位一致性計算匹配度，議題相同加 10%。</div>'+list+'</div>';
 }
@@ -579,18 +609,19 @@ function drawerHTML(){
 /* ============ 預約客戶管理 ============ */
 function rosterView(){
   const f = ui.rosterFilter;
-  const rows = state.clients.filter(c=>f==='all'||(f==='active'&&c.status!=='done')||(f==='done'&&c.status==='done'))
-    .sort((a,b)=>a.createdAt-b.createdAt);
-  const statusLabel = {waiting:['待諮詢','var(--amb)'],consulting:['諮詢中','var(--ind)'],done:['已完成','var(--em)']};
+  const rows = state.clients.filter(c=>f==='all'||(f==='active'&&['waiting','consulting'].includes(c.status))||(f==='done'&&c.status==='done')||(f==='closed'&&['cancelled','noshow'].includes(c.status)))
+    .sort((a,b)=>(a.date+a.slot).localeCompare(b.date+b.slot));
+  const statusLabel = {waiting:['待諮詢','var(--amb)'],consulting:['諮詢中','var(--ind)'],done:['已完成','var(--em)'],cancelled:['已取消','var(--mut)'],noshow:['爽約','var(--red)']};
   const body = rows.length ? '<table class="tbl"><thead><tr><th>稱呼</th><th>議題</th><th>預約時間</th><th>聯絡方式</th><th>狀態</th><th></th></tr></thead><tbody>'
     + rows.map(c=>{
       const s = statusLabel[c.status]||statusLabel.waiting;
       return '<tr><td><b>'+esc(c.name)+'</b><div class="small muted">'+esc(c.background||'')+'</div></td><td>'+esc(c.topic)+'</td><td>'+esc(c.date)+' '+esc(c.slot)+'</td><td>'+esc(c.contact)+'</td>'
       + '<td><span class="badge"><span class="dotc" style="background:'+s[1]+'"></span>'+s[0]+'</span></td>'
-      + '<td class="row">'+(c.status!=='done'?'<button class="btn sm" data-act="loadClient" data-id="'+c.id+'">載入解牌</button>':'')
+      + '<td class="row">'+(!['cancelled','noshow'].includes(c.status)?'<button class="btn sm" data-act="loadClient" data-id="'+c.id+'">'+(c.status==='done'?'重新載入':'載入解牌')+'</button>':'')
+      + (['waiting','consulting'].includes(c.status)?'<button class="btn ghost sm" data-act="cancelClient" data-id="'+c.id+'">取消</button><button class="btn ghost sm" data-act="noshowClient" data-id="'+c.id+'">爽約</button>':'')
       + '<button class="btn ghost sm" data-act="deleteClient" data-id="'+c.id+'">'+svg('trash',12)+'</button></td></tr>';
     }).join('') + '</tbody></table>' : '<div class="empty">沒有符合條件的客戶</div>';
-  const filters = [['active','全部待處理（待諮詢與諮詢中）'],['all','全部'],['done','已完成']];
+  const filters = [['active','待處理（依預約時間）'],['all','全部'],['done','已完成'],['closed','已取消／爽約']];
   return '<div class="card"><h2>預約客戶管理</h2><div class="chips" style="margin-bottom:12px">'
     + filters.map(([k,l])=>'<button class="chip '+(f===k?'on':'')+'" data-act="rosterFilter" data-f="'+k+'">'+l+'</button>').join('')
     + '</div>'+body+'</div>';
@@ -611,6 +642,8 @@ function libItemsHTML(q){
     + '<div class="chips" style="margin:6px 0">'+(c.cards||[]).map(x=>{const cd=getCard(x); return '<span class="chip '+(x.rev?'on':'')+'">'+esc(cd?cd.name:'')+(x.rev?' 逆':'')+'</span>';}).join('')+'</div>'
     + (c.trackA? '<div class="small">'+esc(c.trackA.synthesis||'')+'</div>' : '')
     + (c.followup? '<div class="small muted" style="margin-top:4px">追蹤：'+esc(c.followup)+'</div>' : '')
+    + (ui.libOpenId===c.id ? '<div class="sec" style="margin-top:8px"><h4>Track A 風險提示</h4><p>'+esc(c.trackA?c.trackA.risk||'無':'未產生 Track A')+'</p><h4>Track B 直覺筆記</h4><p>'+esc(c.trackB||'（空白）')+'</p></div>' : '')
+    + '<div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="toggleCase" data-id="'+c.id+'">'+(ui.libOpenId===c.id?'收合詳情':'查看完整紀錄')+'</button><button class="btn ghost sm" data-act="deleteCase" data-id="'+c.id+'">刪除案例</button></div>'
     + '</div>').join('');
 }
 function libraryView(){
@@ -624,15 +657,21 @@ function logView(){
   const total = state.cases.length;
   const verified = state.cases.filter(c=>c.verified);
   const avg = verified.length ? Math.round(verified.reduce((s,c)=>s+(+c.accuracy||0),0)/verified.length) : 0;
-  const rows = state.cases.slice().sort((a,b)=>b.createdAt-a.createdAt).map(c=>
-    '<tr><td><b>'+esc(c.clientName)+'</b><div class="small muted">'+esc(c.topic)+' / '+esc(c.date)+'</div></td>'
+  const lf = ui.logFilter || 'all';
+  const dueOf = c=>addDays(c.date,30);
+  const isDue = c=>!c.verified && dueOf(c) <= todayStr();
+  const rows = state.cases.slice().sort((a,b)=>b.createdAt-a.createdAt)
+    .filter(c=>lf==='all'||(lf==='due'&&isDue(c))||(lf==='pending'&&!c.verified)||(lf==='verified'&&c.verified)).map(c=>
+    '<tr><td><b>'+esc(c.clientName)+'</b><div class="small muted">'+esc(c.topic)+' / 存檔 '+esc(c.date)+' / 30 天追蹤日 '+dueOf(c)+(isDue(c)?'（已到期）':'')+'</div></td>'
     + '<td><input type="number" min="0" max="100" value="'+(c.verified?c.accuracy:'')+'" placeholder="0-100" style="width:90px" data-chg="caseAcc" data-id="'+c.id+'"> %</td>'
     + '<td><input type="text" value="'+esc(c.followup||'')+'" placeholder="追蹤結果" data-chg="caseFollow" data-id="'+c.id+'"></td>'
-    + '<td><div class="small muted">'+(c.lastRemindedAt? '上次回訪：'+new Date(c.lastRemindedAt).toLocaleDateString('zh-TW') : '尚未回訪')+'</div>'
-    + '<button class="btn ghost sm" data-act="lineFollow" data-id="'+c.id+'">模擬 LINE 回訪</button></td></tr>').join('');
+    + '<td><div class="small muted">'+(c.lastRemindedAt? '上次複製回訪訊息：'+new Date(c.lastRemindedAt).toLocaleDateString('zh-TW') : '尚未複製回訪訊息')+'</div>'
+    + '<button class="btn ghost sm" data-act="lineFollow" data-id="'+c.id+'">複製回訪訊息（模擬，未送出）</button></td></tr>').join('');
+  const logFilters = [['all','全部'],['due','已到期待追蹤'],['pending','待驗證'],['verified','已驗證']];
   return '<div class="card"><h2>30 天驗證追蹤日誌</h2>'
+    + '<div class="chips" style="margin-bottom:12px">'+logFilters.map(([k,l])=>'<button class="chip '+(lf===k?'on':'')+'" data-act="logFilter" data-f="'+k+'">'+l+'</button>').join('')+'</div>'
     + '<div class="stats"><div class="stat"><b>'+total+'</b>累積個案數</div><div class="stat"><b>'+avg+'%</b>平均準確率</div><div class="stat"><b>'+verified.length+'</b>已驗證</div></div>'
-    + (rows ? '<table class="tbl"><thead><tr><th>案主</th><th>準確率</th><th>追蹤結果</th><th>回訪</th></tr></thead><tbody>'+rows+'</tbody></table>' : '<div class="empty">尚無案例，完成存檔後會顯示於此</div>')
+    + (rows ? '<table class="tbl"><thead><tr><th>案主</th><th>準確率</th><th>追蹤結果</th><th>回訪</th></tr></thead><tbody>'+rows+'</tbody></table>' : '<div class="empty">沒有符合條件的案例</div>')
     + '</div>';
 }
 
@@ -654,12 +693,12 @@ function opsView(){
     + '<div class="card"><h2>Google AI Studio (Gemini API)</h2>'
     + '<div class="field"><label>API 金鑰</label><input type="password" value="'+esc(s.geminiKey)+'" data-chg="setting" data-path="state.settings.geminiKey"></div>'
     + '<button class="btn sm" data-act="testGemini">連線測試</button></div>'
-    + '<div class="card"><h2>每日可諮詢時段排程</h2>'
-    + '<div class="field"><label>常態預設班表（逗號分隔，例：10:00,11:00,19:00）</label><div class="row"><input class="grow" type="text" id="defSlots" value="'+esc(state.schedule.defaults.join(','))+'"><button class="btn sm" data-act="saveDefaults">儲存</button></div></div>'
+    + '<div class="card"><h2>班表設定（常態 vs 指定日）</h2>'
+    + '<div class="field"><label>常態班表（每天套用；逗號分隔，例：10:00,11:00,19:00）</label><div class="row"><input class="grow" type="text" id="defSlots" value="'+esc(state.schedule.defaults.join(','))+'"><button class="btn sm" data-act="saveDefaults">儲存</button></div></div>'
     + '<div class="hr"></div>'
     + '<div class="field"><label>指定日期</label><input type="text" value="'+esc(date)+'" data-chg="schedDate" style="max-width:220px"></div>'
     + '<div class="small muted" style="margin-bottom:8px">目前狀態：'+mode+'，可用時段：'+(eff.length? eff.join('、') : '無')+'</div>'
-    + '<div class="field"><label>自訂時段（逗號分隔）</label><div class="row"><input class="grow" type="text" id="schedSlots" value="'+esc(eff.join(','))+'"></div></div>'
+    + '<div class="field"><label>指定日自訂時段（只影響上面選的那一天；逗號分隔）</label><div class="row"><input class="grow" type="text" id="schedSlots" value="'+esc(eff.join(','))+'"></div></div>'
     + '<div class="row"><button class="btn sm" data-act="schedSave" data-date="'+date+'">套用自訂時段</button><button class="btn ghost sm" data-act="schedClose" data-date="'+date+'">設為公休</button><button class="btn ghost sm" data-act="schedReset" data-date="'+date+'">還原常態班表</button><button class="btn ghost sm" data-act="schedAsDefault" data-date="'+date+'">套用為常態預設班表</button></div>'
     + '</div></div>'
     + '<div><div class="card"><h2>Google 日曆雙向連動（模擬）</h2>'
@@ -683,9 +722,10 @@ function bodyHTML(){
   }
   return '';
 }
-const TABS = [['portal','客戶預約頁預覽'],['reading','雙軌對照解牌區'],['roster','預約客戶管理'],['library','RAG 案例比對庫'],['log','驗證追蹤日誌'],['ops','營運自動化']];
+const TABS = [['roster','預約客戶管理'],['reading','雙軌對照解牌區'],['library','RAG 案例比對庫'],['log','驗證追蹤日誌'],['ops','營運自動化'],['portal','客戶預約頁預覽']];
 
 function render(){
+  persistUI();
   const root = document.getElementById('app');
   const header = '<header class="topbar"><div class="topbar-in"><div class="brand"><span class="dot"></span>占卜工作台</div><div>'
     + (ui.loggedIn
@@ -712,10 +752,10 @@ Object.assign(actions, {
   closeLogin(){ ui.loginOpen=false; ui.loginPass=''; render(); },
   closeLoginBg(el, e){ if(e && e.target===el){ ui.loginOpen=false; ui.loginPass=''; render(); } },
   doLogin(){
-    if(ui.loginPass===PASSCODE){ ui.loggedIn=true; ui.loginOpen=false; ui.loginPass=''; ui.loginErr=''; ui.tab='portal'; render(); toast('已登入後台'); }
+    if(ui.loginPass===PASSCODE){ ui.loggedIn=true; ui.loginOpen=false; ui.loginPass=''; ui.loginErr=''; ui.tab='roster'; render(); toast('已登入後台'); }
     else { ui.loginErr='密碼錯誤，請再試一次'; render(); }
   },
-  logout(){ ui.loggedIn=false; ui.tab='portal'; ui.drawer=false; render(); toast('已登出'); },
+  logout(){ ui.loggedIn=false; ui.tab='roster'; ui.drawer=false; render(); toast('已登出'); },
   tab(el){ ui.tab=el.dataset.tab; ui.drawer=false; ui.calOpen=false; render(); },
   openCal(){
     const base = normDate(ui.draft.date) || todayStr();
@@ -730,6 +770,13 @@ Object.assign(actions, {
   quickDate(el){ ui.draft.date = addDays(todayStr(), +el.dataset.off); ui.draft.slot=null; ui.calOpen=false; render(); },
   pickSlot(el){ if(slotState(ui.draft.date, el.dataset.slot)!=='free'){ toast('此時段已不可預約，請重新選擇'); ui.draft.slot=null; return render(); } ui.draft.slot = el.dataset.slot; render(); },
   closeConfirm(){ ui.lastBooking=null; render(); },
+  cancelBooking(){
+    const b = ui.lastBooking; if(!b) return;
+    if(!confirm('確定取消這筆預約？')) return;
+    state.clients = state.clients.filter(c=>c.id!==b.id);
+    state.busy = state.busy.filter(x=>x.clientId!==b.id);
+    ui.lastBooking = null; save(); render(); toast('預約已取消，時段已釋出');
+  },
   submitBooking(){
     const d = ui.draft;
     if(!d.name.trim()) return toast('請填寫稱呼');
@@ -745,7 +792,7 @@ Object.assign(actions, {
     state.busy.push({ id:'bk-'+id, clientId:id, date:d.date, start:d.slot, end:fromMin(toMin(d.slot)+60), title:'占卜諮詢：'+client.name, source:'booking' });
     save();
     ui.lastBooking = client;
-    ui.draft = { date:'', slot:null, name:'', contact:'', topic:'', background:'' };
+    ui.draft = { date:addDays(todayStr(),1), slot:null, name:'', contact:'', topic:'', background:'' };
     render();
     toast('預約已送出');
   },
@@ -753,6 +800,9 @@ Object.assign(actions, {
     const r = ui.reading;
     if(!r.spread.length) return toast('請先開牌再存檔');
     const client = state.clients.find(c=>c.id===ui.activeClientId);
+    if(!client) return toast('請先於「預約客戶管理」載入個案再存檔');
+    if(!r.trackB.trim()) return toast('請先填寫 Track B 直覺筆記再存檔');
+    if(!r.trackA && !confirm('尚未產生 Track A 解讀，確定直接存檔？')) return;
     const topic = client ? client.topic : '其他';
     state.cases.push({
       id:uid(), createdAt:Date.now(), date:todayStr(),
@@ -767,7 +817,7 @@ Object.assign(actions, {
       client.status = 'done';
       state.busy = state.busy.filter(b=>b.clientId!==client.id);
     }
-    const next = state.clients.filter(c=>c.status==='waiting').sort((a,b)=>a.createdAt-b.createdAt)[0];
+    const next = state.clients.filter(c=>c.status==='waiting').sort((a,b)=>(a.date+a.slot).localeCompare(b.date+b.slot))[0];
     ui.activeClientId = next ? next.id : null;
     if(next) next.status = 'consulting';
     ui.reading = { sys:r.sys, group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' };
@@ -786,7 +836,8 @@ Object.assign(actions, {
     if(r.spread.length>=6) return toast('最多 6 張');
     if(r.spread.some(s=>s.id===el.dataset.id)) return;
     r.spread.push({sys:r.sys, id:el.dataset.id, rev:false});
-    r.trackA = null; render();
+    if(r.trackA){ r.trackA=null; r.note='牌陣已變更，請重新產生 Track A'; }
+    render();
   },
   removeCard(el){ ui.reading.spread = ui.reading.spread.filter(s=>s.id!==el.dataset.id); ui.reading.trackA=null; render(); },
   toggleRev(el){
@@ -794,10 +845,10 @@ Object.assign(actions, {
     if(s){ s.rev = !s.rev; ui.reading.trackA=null; render(); }
   },
   clearSpread(){ ui.reading.spread=[]; ui.reading.trackA=null; render(); },
-  drawRandom(){
+  drawRandom(el){
     const r = ui.reading;
     const pool = DECKS[r.sys].filter(c=>!r.spread.some(s=>s.id===c.id));
-    const need = Math.min(3, 6-r.spread.length, pool.length);
+    const need = Math.min(+(el&&el.dataset.n)||3, 6-r.spread.length, pool.length);
     if(need<=0) return toast('牌陣已滿或無可用牌');
     for(let i=0;i<need;i++){
       const idx = Math.floor(Math.random()*pool.length);
@@ -826,21 +877,49 @@ Object.assign(actions, {
     const c = state.cases.find(x=>x.id===el.dataset.id); if(!c) return;
     const names = (c.cards||[]).map(x=>{const cd=getCard(x); return (cd?cd.name:'')+(x.rev?'逆位':'');}).join('、');
     ui.reading.trackB = (ui.reading.trackB ? ui.reading.trackB+'\n' : '') + '[RAG 靈感] '+c.clientName+'（'+c.date+'）：'+names+'。'+(c.trackB||'');
-    render(); toast('已引用至 Track B');
+    ui.drawer=false; render(); toast('已引用至 Track B');
   },
   rosterFilter(el){ ui.rosterFilter = el.dataset.f; render(); },
   loadClient(el){
     const c = state.clients.find(x=>x.id===el.dataset.id); if(!c) return;
-    if(c.status==='waiting') c.status='consulting';
+    const r = ui.reading;
+    if(ui.activeClientId!==c.id && (r.spread.length||r.trackA||r.trackB.trim()) && !confirm('目前解牌區有未存檔的牌陣或筆記，載入新個案將清空，確定載入？')) return;
+    if(c.status==='waiting'||c.status==='done') c.status='consulting';
     ui.activeClientId = c.id;
     ui.reading = { sys:'tarot', group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' };
     ui.tab = 'reading'; ui.drawer=false;
     save(); render(); toast('已載入：'+c.name);
   },
+  cancelClient(el){
+    const c = state.clients.find(x=>x.id===el.dataset.id); if(!c) return;
+    if(!confirm('確定將「'+c.name+'」標記為已取消？時段將釋出。')) return;
+    c.status='cancelled';
+    state.busy = state.busy.filter(b=>b.clientId!==c.id);
+    if(ui.activeClientId===c.id) ui.activeClientId=null;
+    save(); render(); toast('已取消預約，時段已釋出');
+  },
+  noshowClient(el){
+    const c = state.clients.find(x=>x.id===el.dataset.id); if(!c) return;
+    if(!confirm('確定將「'+c.name+'」標記為爽約？')) return;
+    c.status='noshow';
+    state.busy = state.busy.filter(b=>b.clientId!==c.id);
+    if(ui.activeClientId===c.id) ui.activeClientId=null;
+    save(); render(); toast('已標記爽約');
+  },
+  toggleCase(el){ ui.libOpenId = ui.libOpenId===el.dataset.id ? null : el.dataset.id; render(); },
+  deleteCase(el){
+    const c = state.cases.find(x=>x.id===el.dataset.id); if(!c) return;
+    if(!confirm('確定刪除「'+c.clientName+'」這筆案例？刪除後無法復原。')) return;
+    state.cases = state.cases.filter(x=>x.id!==c.id);
+    if(ui.libOpenId===c.id) ui.libOpenId=null;
+    save(); render(); toast('案例已刪除');
+  },
+  logFilter(el){ ui.logFilter = el.dataset.f; render(); },
   deleteClient(el){
-    if(!confirm('確定刪除此客戶與其預約？')) return;
+    if(!confirm('確定刪除此客戶、其預約與關聯案例？刪除後無法復原。')) return;
     const id = el.dataset.id;
     state.clients = state.clients.filter(c=>c.id!==id);
+    state.cases = state.cases.filter(c=>c.clientId!==id);
     state.busy = state.busy.filter(b=>b.clientId!==id);
     if(ui.activeClientId===id) ui.activeClientId=null;
     save(); render();
@@ -850,7 +929,7 @@ Object.assign(actions, {
     const msg = '您好，這是占卜諮詢的後續追蹤，想了解近期情況是否與當時的解讀相符，歡迎回覆您的感受。';
     c.lastRemindedAt = Date.now(); save();
     if(navigator.clipboard) navigator.clipboard.writeText(msg).catch(()=>{});
-    render(); toast('已建立回訪紀錄，訊息範本已複製');
+    render(); toast('回訪訊息已複製（模擬，未真的送出）');
   },
   addBusy(){
     const date = normDate(document.getElementById('busyDate').value);
@@ -882,6 +961,7 @@ Object.assign(actions, {
   schedAsDefault(el){
     const eff = slotsFor(el.dataset.date);
     if(!eff.length) return toast('該日無時段可套用');
+    if(!confirm('確定把 '+el.dataset.date+' 的時段（'+eff.join('、')+'）設為每天套用的常態班表？')) return;
     state.schedule.defaults = eff; save(); render(); toast('已套用為常態預設班表');
   }
 });
@@ -908,7 +988,9 @@ document.addEventListener('input', e=>{
   const path = el.dataset.in;
   if(!path) return;
   setPath(path, el.value);
+  persistUI();
   if(el.dataset.live==='lib') renderLibList();
+  if(el.dataset.live==='cards') renderPickGrid();
 });
 document.addEventListener('change', e=>{
   const el = e.target;
@@ -960,6 +1042,7 @@ document.addEventListener('mousedown', e=>{
 });
 
 /* ============ 啟動 ============ */
+restoreUI();
 initSync();
 render();
 </script>
