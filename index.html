@@ -57,7 +57,8 @@ textarea{min-height:90px;resize:vertical}
 .slot.on{border-color:var(--em);background:rgba(16,185,129,.12)}
 .empty{color:var(--mut);padding:14px;text-align:center;border:1px dashed var(--s3);border-radius:10px}
 .quick{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-.calpop{position:relative;margin-top:8px;width:290px;background:var(--s2);border:1px solid var(--s3);border-radius:12px;padding:10px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.calwrap{position:relative}
+.calpop{position:absolute;top:100%;left:0;margin-top:6px;width:290px;background:var(--s2);border:1px solid var(--s3);border-radius:12px;padding:10px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .calhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
 .calgrid .wd{font-size:11px;color:var(--mut);padding:3px 0}
@@ -97,7 +98,8 @@ textarea{min-height:90px;resize:vertical}
 .stat{background:var(--bg);border:1px solid var(--s3);border-radius:10px;padding:12px;text-align:center}
 .stat b{display:block;font-size:22px;color:var(--em)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tblwrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
 .tbl th,.tbl td{border-bottom:1px solid var(--s3);padding:8px 6px;text-align:left;vertical-align:top}
 .tbl th{color:var(--mut);font-weight:600}
 .spinner{width:14px;height:14px;border:2px solid var(--s3);border-top-color:var(--ind);border-radius:50%;display:inline-block;animation:spin .8s linear infinite}
@@ -447,6 +449,21 @@ async function runAnalysis(){
 
 /* ============ 預約頁 ============ */
 const actions = {};
+function bookingReady(){ const d=ui.draft; return !!(d.date && d.slot && d.name.trim() && d.contact.trim() && d.topic); }
+function bookingSummaryText(){
+  const d=ui.draft;
+  const when = d.date ? (d.slot ? '已選：'+d.date+' '+d.slot : '已選日期 '+d.date+'，尚未選擇時段') : '尚未選擇日期與時段';
+  const missing = [];
+  if(!d.slot) missing.push('時段');
+  if(!d.name.trim()) missing.push('稱呼');
+  if(!d.contact.trim()) missing.push('聯絡方式');
+  if(!d.topic) missing.push('議題');
+  return when + (missing.length ? '（還缺：'+missing.join('、')+'）' : '，可以送出了');
+}
+function updateBookingSummary(){
+  const el=document.getElementById('bookingSummary'); if(el) el.textContent=bookingSummaryText();
+  const btn=document.getElementById('submitBookingBtn'); if(btn) btn.disabled=!bookingReady();
+}
 function bookingView(){
   const d = ui.draft;
   const date = d.date;
@@ -461,8 +478,9 @@ function bookingView(){
       slotsHTML = '<div class="empty">當日公休或尚未開放時段</div>';
     } else {
       const groups = [
-        {title:'上午時段 (12:00 前)', color:'var(--amb)', items: all.filter(s=>toMin(s)<720)},
-        {title:'下午 / 晚間時段 (12:00 後)', color:'var(--pur)', items: all.filter(s=>toMin(s)>=720)}
+        {title:'上午', color:'var(--amb)', items: all.filter(s=>s<'13:00')},
+        {title:'下午', color:'var(--pur)', items: all.filter(s=>s>='13:00'&&s<'18:00')},
+        {title:'晚上', color:'var(--ind)', items: all.filter(s=>s>='18:00')}
       ];
       groups.forEach(g=>{
         if(!g.items.length) return;
@@ -495,7 +513,8 @@ function bookingView(){
       const past = s < td;
       cells += '<button class="'+cls+'" data-act="pickCal" data-date="'+s+'"'+(past?' disabled title="過去日期無法預約"':'')+'>'+k+'</button>';
     }
-    calHTML = '<div class="calpop"><div class="calhead"><button class="btn ghost sm" data-act="calPrev">'+svg('left',14)+'</button><span>'+cal.y+' 年 '+(cal.m+1)+' 月</span><button class="btn ghost sm" data-act="calNext">'+svg('right',14)+'</button></div><div class="calgrid">'+cells+'</div><div class="calfoot"><button class="btn ghost sm" data-act="calToday">回到今天</button><button class="btn ghost sm" data-act="calClose">關閉</button></div></div>';
+    const nowD = new Date(); const atCurMonth = cal.y===nowD.getFullYear() && cal.m===nowD.getMonth();
+    calHTML = '<div class="calpop"><div class="calhead"><button class="btn ghost sm" data-act="calPrev"'+(atCurMonth?' disabled':'')+'>'+svg('left',14)+'</button><span>'+cal.y+' 年 '+(cal.m+1)+' 月</span><button class="btn ghost sm" data-act="calNext">'+svg('right',14)+'</button></div><div class="calgrid">'+cells+'</div><div class="calfoot"><button class="btn ghost sm" data-act="calToday">回到今天</button><button class="btn ghost sm" data-act="calClose">關閉</button></div></div>';
   }
   let confirm = '';
   if(ui.lastBooking){
@@ -512,20 +531,21 @@ function bookingView(){
   const intro = ui.loggedIn ? '' : '<div class="card"><h2>線上占卜諮詢</h2><div class="small muted">線上進行，每個時段約 60 分鐘。流程：選擇日期與時段 → 填寫諮詢資料 → 送出後占卜師以你留下的聯絡方式確認。費用與付款方式由占卜師確認時說明。</div></div>';
   return intro + confirm + '<div class="grid2">'
     + '<div class="card"><h2>選擇日期與時段</h2>'
-    + '<div class="field"><label>諮詢日期（可輸入 YYYY-MM-DD 或 YYYY/MM/DD）</label>'
+    + '<div class="field"><label>諮詢日期（可輸入 YYYY-MM-DD 或 YYYY/MM/DD）</label><div class="calwrap">'
     + '<div class="row"><input class="grow" type="text" value="'+esc(d.date)+'" placeholder="YYYY-MM-DD" data-chg="draftDate" style="max-width:220px">'
     + '<button class="btn ghost sm" data-act="openCal">'+svg('cal',14)+'日曆</button></div>'
-    + '<div class="quick"><button class="chip" data-act="quickDate" data-off="0">今天</button><button class="chip" data-act="quickDate" data-off="1">明天</button><button class="chip" data-act="quickDate" data-off="2">後天</button></div>'
-    + calHTML + '</div>'
+    + '<div class="quick">'+[[0,'今天'],[1,'明天'],[2,'後天']].map(([off,label])=>'<button class="chip'+(d.date===addDays(todayStr(),off)?' on':'')+'" data-act="quickDate" data-off="'+off+'">'+label+'</button>').join('')+'</div>'
+    + calHTML + '</div></div>'
     + '<h3>可預約時段</h3>' + slotsHTML + '</div>'
     + '<div class="card"><h2>諮詢資料</h2>'
-    + '<div class="field"><label>稱呼</label><input type="text" value="'+esc(d.name)+'" data-in="ui.draft.name" placeholder="例如：小美"></div>'
-    + '<div class="field"><label>聯絡方式（LINE ID / 手機）</label><input type="text" value="'+esc(d.contact)+'" data-in="ui.draft.contact"></div>'
+    + '<div class="field"><label>稱呼</label><input type="text" value="'+esc(d.name)+'" data-in="ui.draft.name" data-live="booking" placeholder="例如：小美"></div>'
+    + '<div class="field"><label>聯絡方式（LINE ID / 手機）</label><input type="text" value="'+esc(d.contact)+'" data-in="ui.draft.contact" data-live="booking"></div>'
     + '<div class="field"><label>諮詢議題分類</label><select data-chg="draftTopic"><option value="">請選擇</option>'
     + TOPICS.map(t=>'<option '+(d.topic===t?'selected':'')+' value="'+t+'">'+t+'</option>').join('')
     + '</select></div>'
     + '<div class="field"><label>問題背景簡述</label><textarea data-in="ui.draft.background" placeholder="簡要描述你想問的情況">'+esc(d.background)+'</textarea></div>'
-    + '<button class="btn" data-act="submitBooking">'+svg('send',14)+'送出預約</button>'
+    + '<div class="small" id="bookingSummary" style="margin:4px 0 10px">'+bookingSummaryText()+'</div>'
+    + '<button class="btn" id="submitBookingBtn" data-act="submitBooking"'+(bookingReady()?'':' disabled')+'>'+svg('send',14)+'送出預約</button>'
     + '</div></div>';
 }
 
@@ -614,10 +634,11 @@ function drawerHTML(){
 /* ============ 預約客戶管理 ============ */
 function rosterView(){
   const f = ui.rosterFilter;
-  const rows = state.clients.filter(c=>f==='all'||(f==='active'&&['waiting','consulting'].includes(c.status))||(f==='done'&&c.status==='done')||(f==='closed'&&['cancelled','noshow'].includes(c.status)))
+  const q = (ui.rosterQuery||'').trim().toLowerCase();
+  const rows = state.clients.filter(c=>!q || (c.name+' '+c.contact+' '+c.topic).toLowerCase().includes(q)).filter(c=>f==='all'||(f==='active'&&['waiting','consulting'].includes(c.status))||(f==='done'&&c.status==='done')||(f==='closed'&&['cancelled','noshow'].includes(c.status)))
     .sort((a,b)=>(a.date+a.slot).localeCompare(b.date+b.slot));
   const statusLabel = {waiting:['待諮詢','var(--amb)'],consulting:['諮詢中','var(--ind)'],done:['已完成','var(--em)'],cancelled:['已取消','var(--mut)'],noshow:['爽約','var(--red)']};
-  const body = rows.length ? '<table class="tbl"><thead><tr><th>稱呼</th><th>議題</th><th>預約時間</th><th>聯絡方式</th><th>狀態</th><th></th></tr></thead><tbody>'
+  const body = rows.length ? '<div class="tblwrap"><table class="tbl"><thead><tr><th>稱呼</th><th>議題</th><th>預約時間</th><th>聯絡方式</th><th>狀態</th><th></th></tr></thead><tbody>'
     + rows.map(c=>{
       const s = statusLabel[c.status]||statusLabel.waiting;
       return '<tr><td><b>'+esc(c.name)+'</b><div class="small muted">'+esc(c.background||'')+'</div></td><td>'+esc(c.topic)+'</td><td>'+esc(c.date)+' '+esc(c.slot)+'</td><td>'+esc(c.contact)+'</td>'
@@ -625,12 +646,13 @@ function rosterView(){
       + '<td class="row">'+(!['cancelled','noshow'].includes(c.status)?'<button class="btn sm" data-act="loadClient" data-id="'+c.id+'">'+(c.status==='done'?'重新載入':'載入解牌')+'</button>':'')
       + (['waiting','consulting'].includes(c.status)?'<button class="btn ghost sm" data-act="cancelClient" data-id="'+c.id+'">取消</button><button class="btn ghost sm" data-act="noshowClient" data-id="'+c.id+'">爽約</button>':'')
       + '<button class="btn ghost sm" data-act="deleteClient" data-id="'+c.id+'">'+svg('trash',12)+'</button></td></tr>';
-    }).join('') + '</tbody></table>' : '<div class="empty">沒有符合條件的客戶</div>';
+    }).join('') + '</tbody></table></div>' : '<div class="empty">沒有符合條件的客戶</div>';
   const filters = [['active','待處理（依預約時間）'],['all','全部'],['done','已完成'],['closed','已取消／爽約']];
-  return '<div class="card"><h2>預約客戶管理</h2><div class="chips" style="margin-bottom:12px">'
+  return '<div class="card"><h2>預約客戶管理</h2><div class="field"><input type="text" value="'+esc(ui.rosterQuery||'')+'" placeholder="搜尋稱呼、聯絡方式或議題" data-in="ui.rosterQuery" data-live="roster"></div><div class="chips" style="margin-bottom:12px">'
     + filters.map(([k,l])=>'<button class="chip '+(f===k?'on':'')+'" data-act="rosterFilter" data-f="'+k+'">'+l+'</button>').join('')
-    + '</div>'+body+'</div>';
+    + '</div><div id="rosterBody">'+body+'</div></div>';
 }
+function renderRosterBody(){ const el=document.getElementById('rosterBody'); if(el){ const html=rosterView(); const m=html.match(/<div id="rosterBody">([\s\S]*)<\/div><\/div>$/); if(m) el.innerHTML=m[1]; } }
 
 /* ============ RAG 案例庫與驗證日誌 ============ */
 function libItemsHTML(q){
@@ -703,13 +725,6 @@ function opsView(){
     '<tr><td>'+esc(b.date)+'</td><td>'+esc(b.start)+' - '+esc(b.end)+'</td><td>'+esc(b.title)+'</td><td>'+(b.source==='booking'?'預約':'手動')+'</td><td><button class="btn ghost sm" data-act="delBusy" data-id="'+b.id+'">'+svg('trash',12)+'</button></td></tr>').join('');
   return '<div class="card"><h2>營運自動化設定</h2><div id="opsMsg" class="small muted" style="margin-bottom:10px">設定會自動儲存；金鑰僅用於此瀏覽器的 API 呼叫。</div></div>'
     + '<div class="grid2"><div>'
-    + '<div class="card"><h2>Dify.ai RAG API</h2>'
-    + '<div class="field"><label>Endpoint URL（例：https://api.dify.ai/v1）</label><input type="text" value="'+esc(s.difyEndpoint)+'" data-chg="setting" data-path="state.settings.difyEndpoint"></div>'
-    + '<div class="field"><label>App API Secret Key</label><input type="password" value="'+esc(s.difyKey)+'" data-chg="setting" data-path="state.settings.difyKey"></div>'
-    + '<button class="btn sm" data-act="testDify">連線測試</button></div>'
-    + '<div class="card"><h2>Google AI Studio (Gemini API)</h2>'
-    + '<div class="field"><label>API 金鑰</label><input type="password" value="'+esc(s.geminiKey)+'" data-chg="setting" data-path="state.settings.geminiKey"></div>'
-    + '<button class="btn sm" data-act="testGemini">連線測試</button></div>'
     + '<div class="card"><h2>預約班表</h2>'
     + '<h3>常態班表（每天套用）</h3><div class="small muted" style="margin-bottom:6px">點時段開關，亮起＝開放預約，點完自動儲存。</div>'
     + slotChipsHTML(state.schedule.defaults, 'toggleDefaultSlot')
@@ -727,6 +742,13 @@ function opsView(){
           + '<button class="btn ghost sm" data-act="schedAsDefault" data-date="'+date+'">把這天的時段設為常態班表</button>'
         : '<div class="small muted">'+esc(date)+' 目前：'+mode+(eff.length?'（'+eff.join('、')+'）':'')+'</div>')
     + '</div></div>'
+    + '<div class="card"><h2>Dify.ai RAG API</h2>'
+    + '<div class="field"><label>Endpoint URL（例：https://api.dify.ai/v1）</label><input type="text" value="'+esc(s.difyEndpoint)+'" data-chg="setting" data-path="state.settings.difyEndpoint"></div>'
+    + '<div class="field"><label>App API Secret Key</label><input type="password" value="'+esc(s.difyKey)+'" data-chg="setting" data-path="state.settings.difyKey"></div>'
+    + '<button class="btn sm" data-act="testDify">連線測試</button></div>'
+    + '<div class="card"><h2>Google AI Studio (Gemini API)</h2>'
+    + '<div class="field"><label>API 金鑰</label><input type="password" value="'+esc(s.geminiKey)+'" data-chg="setting" data-path="state.settings.geminiKey"></div>'
+    + '<button class="btn sm" data-act="testGemini">連線測試</button></div>'
     + '<div><div class="card"><h2>Google 日曆雙向連動（模擬）</h2>'
     + '<div class="small muted" style="margin-bottom:10px">目前以本機模擬忙碌行程，新增後會即時鎖定客戶端的對應時段。</div>'
     + '<div class="row" style="margin-bottom:10px"><input type="text" id="busyDate" placeholder="YYYY-MM-DD" style="max-width:150px"><input type="time" id="busyStart" value="09:00" style="max-width:110px"><input type="time" id="busyEnd" value="10:00" style="max-width:110px"></div>'
@@ -805,11 +827,11 @@ Object.assign(actions, {
   },
   submitBooking(){
     const d = ui.draft;
+    if(!d.date) return toast('請選擇諮詢日期');
+    if(!d.slot) return toast('請選擇時段');
     if(!d.name.trim()) return toast('請填寫稱呼');
     if(!d.contact.trim()) return toast('請填寫聯絡方式');
     if(!d.topic) return toast('請選擇諮詢議題');
-    if(!d.date) return toast('請選擇諮詢日期');
-    if(!d.slot) return toast('請選擇時段');
     if(isPastSlot(d.date, d.slot)){ toast('此時段已過期，請重新選擇日期或時段'); d.slot=null; return render(); }
     if(slotState(d.date, d.slot)!=='free'){ toast('此時段已不可預約，請重新選擇'); d.slot=null; return render(); }
     const id = uid();
@@ -870,7 +892,7 @@ Object.assign(actions, {
     const s = ui.reading.spread.find(x=>x.id===el.dataset.id);
     if(s){ s.rev = !s.rev; ui.reading.trackA=null; render(); }
   },
-  clearSpread(){ ui.reading.spread=[]; ui.reading.trackA=null; render(); },
+  clearSpread(){ if((ui.reading.spread.length||ui.reading.trackA) && !confirm('確定清空目前牌陣與 Track A 解讀？')) return; ui.reading.spread=[]; ui.reading.trackA=null; render(); },
   drawRandom(el){
     const r = ui.reading;
     const pool = DECKS[r.sys].filter(c=>!r.spread.some(s=>s.id===c.id));
@@ -887,6 +909,7 @@ Object.assign(actions, {
   copyA(){
     const a = ui.reading.trackA; if(!a) return;
     const txt = a.cards.join('\n') + '\n綜合：' + a.synthesis + '\n風險：' + a.risk;
+    if(ui.reading.trackB.includes('[Track A 摘要]')) return toast('Track A 摘要已複製過了');
     ui.reading.trackB = (ui.reading.trackB ? ui.reading.trackB + '\n\n' : '') + '[Track A 摘要]\n' + txt;
     render(); toast('已複製至 Track B');
   },
@@ -912,7 +935,7 @@ Object.assign(actions, {
     if(ui.activeClientId!==c.id && (r.spread.length||r.trackA||r.trackB.trim()) && !confirm('目前解牌區有未存檔的牌陣或筆記，載入新個案將清空，確定載入？')) return;
     if(c.status==='waiting'||c.status==='done') c.status='consulting';
     ui.activeClientId = c.id;
-    ui.reading = { sys:'tarot', group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' };
+    ui.reading = { sys:ui.reading.sys, group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' };
     ui.tab = 'reading'; ui.drawer=false;
     save(); render(); toast('已載入：'+c.name);
   },
@@ -1031,6 +1054,8 @@ document.addEventListener('input', e=>{
   persistUI();
   if(el.dataset.live==='lib') renderLibList();
   if(el.dataset.live==='cards') renderPickGrid();
+  if(el.dataset.live==='booking') updateBookingSummary();
+  if(el.dataset.live==='roster') renderRosterBody();
 });
 document.addEventListener('change', e=>{
   const el = e.target;
@@ -1042,7 +1067,7 @@ document.addEventListener('change', e=>{
     if(n && isPastDate(n)) toast('過去日期無法預約，請選擇今天或之後的日期');
     ui.draft.date = n || ''; ui.draft.slot = null; render();
   } else if(fn==='draftTopic'){
-    ui.draft.topic = el.value;
+    ui.draft.topic = el.value; updateBookingSummary();
   } else if(fn==='setting'){
     setPath(el.dataset.path, el.value.trim()); save();
   } else if(fn==='schedDate'){
