@@ -68,6 +68,12 @@ textarea{min-height:90px;resize:vertical}
 .calgrid button:disabled{opacity:.32;cursor:not-allowed}
 .calgrid button:disabled:hover{border-color:transparent}
 .slot.past{opacity:.4}
+.slotchip{background:var(--bg);border:1px solid var(--s3);border-radius:8px;padding:8px 0;text-align:center;color:var(--mut);width:100%}
+.slotchip.on{border-color:var(--em);background:rgba(16,185,129,.15);color:var(--tx);font-weight:600}
+.slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-bottom:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.seg button{border:1px solid var(--s3);background:transparent;border-radius:8px;padding:7px 12px;color:var(--mut)}
+.seg button.on{border-color:var(--ind);background:rgba(99,102,241,.15);color:var(--tx);font-weight:600}
 .calfoot{display:flex;justify-content:space-between;margin-top:8px}
 .overlay{position:fixed;inset:0;background:rgba(2,6,23,.75);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal{background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:22px;width:100%;max-width:380px}
@@ -675,6 +681,18 @@ function logView(){
 }
 
 /* ============ 營運自動化 ============ */
+const CHIP_HOURS = ['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00'];
+function slotChipsHTML(selected, act, date){
+  const all = normalizeSlots(CHIP_HOURS.concat(selected));
+  const groups = [['上午',h=>h<'13:00'],['下午',h=>h>='13:00'&&h<'18:00'],['晚上',h=>h>='18:00']];
+  return groups.map(([label,test])=>{
+    const hs = all.filter(test);
+    if(!hs.length) return '';
+    return '<div class="small muted" style="margin:6px 0 4px">'+label+'</div><div class="slotgrid">'
+      + hs.map(h=>'<button class="slotchip'+(selected.includes(h)?' on':'')+'" data-act="'+act+'" data-slot="'+h+'"'+(date?' data-date="'+date+'"':'')+'>'+h+'</button>').join('')
+      + '</div>';
+  }).join('');
+}
 function opsView(){
   const s = state.settings;
   const date = ui.schedDate || todayStr();
@@ -692,13 +710,22 @@ function opsView(){
     + '<div class="card"><h2>Google AI Studio (Gemini API)</h2>'
     + '<div class="field"><label>API 金鑰</label><input type="password" value="'+esc(s.geminiKey)+'" data-chg="setting" data-path="state.settings.geminiKey"></div>'
     + '<button class="btn sm" data-act="testGemini">連線測試</button></div>'
-    + '<div class="card"><h2>班表設定（常態 vs 指定日）</h2>'
-    + '<div class="field"><label>常態班表（每天套用；逗號分隔，例：10:00,11:00,19:00）</label><div class="row"><input class="grow" type="text" id="defSlots" value="'+esc(state.schedule.defaults.join(','))+'"><button class="btn sm" data-act="saveDefaults">儲存</button></div></div>'
+    + '<div class="card"><h2>預約班表</h2>'
+    + '<h3>常態班表（每天套用）</h3><div class="small muted" style="margin-bottom:6px">點時段開關，亮起＝開放預約，點完自動儲存。</div>'
+    + slotChipsHTML(state.schedule.defaults, 'toggleDefaultSlot')
     + '<div class="hr"></div>'
-    + '<div class="field"><label>指定日期</label><input type="text" value="'+esc(date)+'" data-chg="schedDate" style="max-width:220px"></div>'
-    + '<div class="small muted" style="margin-bottom:8px">目前狀態：'+mode+'，可用時段：'+(eff.length? eff.join('、') : '無')+'</div>'
-    + '<div class="field"><label>指定日自訂時段（只影響上面選的那一天；逗號分隔）</label><div class="row"><input class="grow" type="text" id="schedSlots" value="'+esc(eff.join(','))+'"></div></div>'
-    + '<div class="row"><button class="btn sm" data-act="schedSave" data-date="'+date+'">套用自訂時段</button><button class="btn ghost sm" data-act="schedClose" data-date="'+date+'">設為公休</button><button class="btn ghost sm" data-act="schedReset" data-date="'+date+'">還原常態班表</button><button class="btn ghost sm" data-act="schedAsDefault" data-date="'+date+'">套用為常態預設班表</button></div>'
+    + '<h3>指定某一天</h3>'
+    + '<div class="field"><label>日期</label><div class="row"><input type="text" value="'+esc(date)+'" data-chg="schedDate" style="max-width:160px">'
+    + '<button class="chip" data-act="schedQuick" data-off="0">今天</button><button class="chip" data-act="schedQuick" data-off="1">明天</button><button class="chip" data-act="schedQuick" data-off="2">後天</button></div></div>'
+    + '<div class="seg">'
+    + '<button class="'+(!ov?'on':'')+'" data-act="schedMode" data-mode="normal" data-date="'+date+'">套用常態</button>'
+    + '<button class="'+(ov&&!ov.closed?'on':'')+'" data-act="schedMode" data-mode="custom" data-date="'+date+'">這天自訂</button>'
+    + '<button class="'+(ov&&ov.closed?'on':'')+'" data-act="schedMode" data-mode="closed" data-date="'+date+'">這天公休</button></div>'
+    + (ov && !ov.closed
+        ? '<div class="small muted" style="margin-bottom:6px">只影響 '+esc(date)+' 這一天，點時段開關，自動儲存。</div>'
+          + slotChipsHTML(eff, 'toggleDaySlot', date)
+          + '<button class="btn ghost sm" data-act="schedAsDefault" data-date="'+date+'">把這天的時段設為常態班表</button>'
+        : '<div class="small muted">'+esc(date)+' 目前：'+mode+(eff.length?'（'+eff.join('、')+'）':'')+'</div>')
     + '</div></div>'
     + '<div><div class="card"><h2>Google 日曆雙向連動（模擬）</h2>'
     + '<div class="small muted" style="margin-bottom:10px">目前以本機模擬忙碌行程，新增後會即時鎖定客戶端的對應時段。</div>'
@@ -943,20 +970,34 @@ Object.assign(actions, {
   delBusy(el){ state.busy = state.busy.filter(b=>b.id!==el.dataset.id); save(); render(); },
   testDify(){ testConn('Dify', async()=>{ await callDify('連線測試，請回覆 OK'); }); },
   testGemini(){ testConn('Gemini', async()=>{ await callGemini('連線測試，請回覆 OK'); }); },
-  saveDefaults(){
-    const list = parseSlotsInput(document.getElementById('defSlots').value);
-    if(!list.length) return toast('請輸入正確格式，例如 10:00,11:00');
-    state.schedule.defaults = list; state.schedule.version = 2;
-    save(); render(); toast('已儲存常態班表');
+  toggleDefaultSlot(el){
+    const slot = el.dataset.slot;
+    const cur = state.schedule.defaults.slice();
+    if(cur.includes(slot)){
+      if(cur.length<=1) return toast('常態班表至少保留一個時段');
+      state.schedule.defaults = cur.filter(x=>x!==slot);
+    } else state.schedule.defaults = normalizeSlots(cur.concat(slot));
+    state.schedule.version = 2; save(); render();
   },
-  schedSave(el){
-    const list = parseSlotsInput(document.getElementById('schedSlots').value);
-    if(!list.length) return toast('請輸入正確格式');
-    state.schedule.overrides[el.dataset.date] = { closed:false, slots:list };
-    save(); render(); toast('已套用自訂時段');
+  schedQuick(el){ ui.schedDate = addDays(todayStr(), Number(el.dataset.off)); render(); },
+  schedMode(el){
+    const date = el.dataset.date, mode = el.dataset.mode;
+    if(mode==='normal'){ delete state.schedule.overrides[date]; toast(date+' 已套用常態班表'); }
+    else if(mode==='closed'){ state.schedule.overrides[date] = { closed:true, slots:[] }; toast(date+' 已設為公休'); }
+    else {
+      const ov = state.schedule.overrides[date];
+      if(!ov || ov.closed) state.schedule.overrides[date] = { closed:false, slots: slotsFor(date).length? slotsFor(date) : state.schedule.defaults.slice() };
+    }
+    save(); render();
   },
-  schedClose(el){ state.schedule.overrides[el.dataset.date] = { closed:true, slots:[] }; save(); render(); toast('已設為公休'); },
-  schedReset(el){ delete state.schedule.overrides[el.dataset.date]; save(); render(); toast('已還原常態班表'); },
+  toggleDaySlot(el){
+    const date = el.dataset.date, slot = el.dataset.slot;
+    const ov = state.schedule.overrides[date];
+    if(!ov || ov.closed) return;
+    const cur = normalizeSlots(ov.slots||[]);
+    ov.slots = cur.includes(slot) ? cur.filter(x=>x!==slot) : normalizeSlots(cur.concat(slot));
+    save(); render();
+  },
   schedAsDefault(el){
     const eff = slotsFor(el.dataset.date);
     if(!eff.length) return toast('該日無時段可套用');
