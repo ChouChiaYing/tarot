@@ -8,7 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
 :root{--bg:#020617;--s1:#0f172a;--s2:#1e293b;--s3:#334155;--tx:#e2e8f0;--mut:#94a3b8;--ind:#6366f1;--pur:#a855f7;--em:#059669;--amb:#f59e0b;--red:#f43f5e;--topbg:rgba(15,23,42,.95);--ovbg:rgba(2,6,23,.75);color-scheme:dark}
-html[data-theme=light]{--bg:#f6f3fb;--s1:#ffffff;--s2:#efeaf7;--s3:#ddd3ec;--tx:#2e2a3d;--mut:#6f6885;--ind:#6366f1;--pur:#9333ea;--em:#059669;--amb:#d97706;--red:#e11d48;--topbg:rgba(255,255,255,.95);--ovbg:rgba(46,42,61,.45);color-scheme:light}
+html{overflow-x:hidden}html[data-theme=light]{--bg:#f6f3fb;--s1:#ffffff;--s2:#efeaf7;--s3:#ddd3ec;--tx:#2e2a3d;--mut:#6f6885;--ind:#6366f1;--pur:#9333ea;--em:#059669;--amb:#d97706;--red:#e11d48;--topbg:rgba(255,255,255,.95);--ovbg:rgba(46,42,61,.45);color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--tx);font-family:"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;font-size:14px;line-height:1.55;min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -100,7 +100,7 @@ textarea{min-height:90px;resize:vertical}
 .stat b{display:block;font-size:22px;color:var(--em)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
 .tblwrap{overflow-x:auto;max-width:100%}
-.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
 .tbl th,.tbl td{border-bottom:1px solid var(--s3);padding:8px 6px;text-align:left;vertical-align:top}
 .tbl th{color:var(--mut);font-weight:600}
 .spinner{width:14px;height:14px;border:2px solid var(--s3);border-top-color:var(--ind);border-radius:50%;display:inline-block;animation:spin .8s linear infinite}
@@ -664,7 +664,7 @@ function rosterView(){
   const rows = state.clients.filter(c=>!q || (c.name+' '+c.contact+' '+c.topic).toLowerCase().includes(q)).filter(c=>f==='all'||(f==='active'&&['waiting','consulting'].includes(c.status))||(f==='done'&&c.status==='done')||(f==='closed'&&['cancelled','noshow'].includes(c.status)))
     .sort((a,b)=>(a.date+a.slot).localeCompare(b.date+b.slot));
   const statusLabel = {waiting:['待諮詢','var(--amb)'],consulting:['諮詢中','var(--ind)'],done:['已完成','var(--em)'],cancelled:['已取消','var(--mut)'],noshow:['爽約','var(--red)']};
-  const body = rows.length ? '<div class="tblwrap"><table class="tbl"><thead><tr><th>稱呼</th><th>議題</th><th>預約時間</th><th>聯絡方式</th><th>狀態</th><th></th></tr></thead><tbody>'
+  const body = rows.length ? '<div class="tblwrap"><table class="tbl" style="min-width:0"><thead><tr><th>稱呼</th><th>議題</th><th>預約時間</th><th>聯絡方式</th><th>狀態</th><th></th></tr></thead><tbody>'
     + rows.map(c=>{
       const s = statusLabel[c.status]||statusLabel.waiting;
       return '<tr><td><b>'+esc(c.name)+'</b><div class="small muted">'+esc(c.background||'')+'</div></td><td>'+esc(c.topic)+'</td><td>'+esc(c.date)+' '+esc(c.slot)+'</td><td>'+esc(c.contact)+'</td>'
