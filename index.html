@@ -113,11 +113,10 @@ textarea{min-height:90px;resize:vertical}
 
 <script>
 /* ============ 設定區 ============
-   跨裝置同步：到 Firebase 主控台建立 Realtime Database，
-   把網頁設定物件貼到下方 FIREBASE_CONFIG；留空則只使用本機 localStorage。 */
-const FIREBASE_CONFIG = null;
-
-const FB_PATH = 'divination/workspace';
+   跨裝置同步：Supabase workspace 資料表（anon key 為公開金鑰，靠 RLS policy 管控）。
+   API 金鑰（settings）只存本機，不同步。 */
+const SB_URL = 'https://ngurknydbcpnpzrxjego.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ndXJrbnlkYmNwbnB6cnhqZWdvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0Njc4MzksImV4cCI6MjExNDA0MzgzOX0.In_duep4N7gXWzNmXts4nRu2rce3bQOltSStDiLXLIw';
 const LS_KEY = 'divination-workspace-v2';
 let theme = 'dark';
 try{ theme = localStorage.getItem(LS_KEY+'-theme')==='light' ? 'light' : 'dark'; }catch(e){}
@@ -216,7 +215,7 @@ function normalize(o){
   return s;
 }
 let state = normalize(JSON.parse(localStorage.getItem(LS_KEY) || 'null'));
-let fbDb = null;
+let syncTimer = null;
 let applyingRemote = false;
 
 const ui = {
@@ -248,27 +247,35 @@ function restoreUI(){
 function save(){
   state.updatedAt = Date.now();
   localStorage.setItem(LS_KEY, JSON.stringify(state));
-  if(fbDb && !applyingRemote){ fbDb.ref(FB_PATH).set(state).catch(()=>{}); }
+  if(!applyingRemote){ clearTimeout(syncTimer); syncTimer = setTimeout(pushSync, 600); }
+}
+function sbHeaders(extra){ return Object.assign({'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'}, extra||{}); }
+async function pushSync(){
+  try{
+    const {settings, ...syncData} = state;
+    await fetch(SB_URL+'/rest/v1/workspace', {method:'POST', headers:sbHeaders({'Prefer':'resolution=merge-duplicates'}),
+      body: JSON.stringify({id:'main', data:syncData, updated_at:state.updatedAt})});
+  }catch(e){}
+}
+async function pullSync(){
+  try{
+    const res = await fetch(SB_URL+'/rest/v1/workspace?id=eq.main&select=data,updated_at', {headers:sbHeaders()});
+    const rows = await res.json();
+    if(!Array.isArray(rows) || !rows.length){ if((state.clients||[]).length || (state.cases||[]).length) pushSync(); return; }
+    const r = rows[0].data;
+    if(r && (r.updatedAt||0) > (state.updatedAt||0)){
+      applyingRemote = true;
+      const localSettings = state.settings;
+      state = normalize(r);
+      state.settings = localSettings;
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+      applyingRemote = false;
+      render();
+    }
+  }catch(e){}
 }
 
-function initSync(){
-  if(!FIREBASE_CONFIG || typeof firebase === 'undefined') return;
-  try{
-    firebase.initializeApp(FIREBASE_CONFIG);
-    fbDb = firebase.database();
-    fbDb.ref(FB_PATH).on('value', snap=>{
-      const r = snap.val();
-      if(!r){ fbDb.ref(FB_PATH).set(state); return; }
-      if((r.updatedAt||0) > (state.updatedAt||0)){
-        applyingRemote = true;
-        state = normalize(r);
-        localStorage.setItem(LS_KEY, JSON.stringify(state));
-        applyingRemote = false;
-        render();
-      }
-    });
-  }catch(e){ console.error(e); }
-}
+function initSync(){ pullSync(); setInterval(pullSync, 5000); }
 
 /* ============ 工具 ============ */
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
