@@ -224,12 +224,13 @@ const ui = {
   draft:{ date:'', slot:null, name:'', contact:'', topic:'', background:'' },
   lastBooking:null, calOpen:false, cal:null, rosterFilter:'active',
   activeClientId:null, libQuery:'', logFilter:'all', schedDate:'', drawer:false, cardQuery:'', libOpenId:null,
+  free:{ on:false, name:'', topic:'', background:'' },
   reading:{ sys:'tarot', group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' }
 };
 
 const UI_KEY = LS_KEY + '-ui-draft';
 function persistUI(){
-  try{ localStorage.setItem(UI_KEY, JSON.stringify({loggedIn:ui.loggedIn, tab:ui.tab, activeClientId:ui.activeClientId, reading:ui.reading})); }catch(e){}
+  try{ localStorage.setItem(UI_KEY, JSON.stringify({loggedIn:ui.loggedIn, tab:ui.tab, activeClientId:ui.activeClientId, reading:ui.reading, free:ui.free})); }catch(e){}
 }
 function restoreUI(){
   try{
@@ -239,6 +240,7 @@ function restoreUI(){
       if(o.tab) ui.tab = o.tab;
       ui.activeClientId = o.activeClientId || null;
       if(o.reading && Array.isArray(o.reading.spread)) ui.reading = Object.assign(ui.reading, o.reading, {loading:false});
+      if(o.free) ui.free = Object.assign(ui.free, o.free);
     }
   }catch(e){}
   if(!ui.draft.date) ui.draft.date = addDays(todayStr(), 1);
@@ -444,7 +446,7 @@ async function callDify(prompt){
 async function runAnalysis(){
   const r = ui.reading;
   if(!r.spread.length){ toast('請先開牌'); return; }
-  const client = state.clients.find(c=>c.id===ui.activeClientId);
+  const client = state.clients.find(c=>c.id===ui.activeClientId) || (ui.free.on ? {name:ui.free.name||'臨時解牌', topic:ui.free.topic||'其他', background:ui.free.background} : null);
   const prompt = buildPrompt(r.spread, client);
   r.loading = true; r.note = ''; render();
   let result;
@@ -610,8 +612,9 @@ function readingView(){
     + '<button class="chip '+(r.sys==='lenormand'?'on':'')+'" data-act="setSys" data-sys="lenormand">雷諾曼（36 張，無逆位）</button>'
     + '</div></div>'
     + '<div class="row" style="justify-content:space-between">'
-    + '<div>'+(client? '<b>個案：'+esc(client.name)+'</b> <span class="muted small">'+esc(client.topic)+' / '+esc(client.date)+' '+esc(client.slot)+'</span><div class="small muted">背景：'+esc(client.background||'無')+'</div>' : '<span class="muted">尚未載入個案（可於「預約客戶管理」載入）</span>')+'</div>'
-    + '<button class="btn ghost sm" data-act="toggleDrawer">'+svg('moon',12)+'RAG 歷史相似案</button></div></div>'
+    + '<div>'+(client? '<b>個案：'+esc(client.name)+'</b> <span class="muted small">'+esc(client.topic)+' / '+esc(client.date)+' '+esc(client.slot)+'</span><div class="small muted">背景：'+esc(client.background||'無')+'</div>' : ui.free.on? '<b>臨時解牌</b> <span class="muted small">不用預約，直接抽牌解牌</span>' : '<span class="muted">尚未載入個案（可於「預約客戶管理」載入，或直接臨時解牌）</span>')+'</div>'
+    + '<div class="row">'+(!client? '<button class="btn '+(ui.free.on?'ghost':'')+' sm" data-act="toggleFree">'+(ui.free.on?'結束臨時解牌':'臨時抽牌解牌')+'</button>' : '')+'<button class="btn ghost sm" data-act="toggleDrawer">'+svg('moon',12)+'RAG 歷史相似案</button></div></div>'
+    + (!client && ui.free.on ? '<div class="grid2" style="margin-top:12px"><div class="field"><label>案主稱呼（可不填）</label><input type="text" value="'+esc(ui.free.name)+'" placeholder="例：朋友、自己" data-in="ui.free.name"></div><div class="field"><label>問題分類</label><div class="chips">'+TOPICS.map(t=>'<button class="chip '+(ui.free.topic===t?'on':'')+'" data-act="freeTopic" data-t="'+t+'">'+t+'</button>').join('')+'</div></div></div><div class="field"><label>問題背景（可不填，會帶入 Track A）</label><input type="text" value="'+esc(ui.free.background)+'" placeholder="簡單寫想問的事" data-in="ui.free.background"></div>' : '')+'</div>'
     + '<div class="grid2"><div class="card"><h2>開牌與選牌</h2>'
     + '<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="drawRandom" data-n="1">'+svg('shuffle',12)+'隨機抽 1 張</button><button class="btn sm" data-act="drawRandom" data-n="3">隨機抽 3 張</button><button class="btn sm" data-act="drawRandom" data-n="5">隨機抽 5 張</button><button class="btn ghost sm" data-act="clearSpread">清空牌陣</button><span class="muted small">'+r.spread.length+' / 6</span></div>'
     + (r.sys==='tarot' ? '<div class="chips" style="margin-bottom:10px">'+['全部','大阿爾卡納','權杖','聖杯','寶劍','錢幣'].map(g=>'<button class="chip '+(r.group===g?'on':'')+'" data-act="setGroup" data-g="'+g+'">'+g+'</button>').join('')+'</div>' : '')
@@ -819,6 +822,15 @@ function render(){
 
 /* ============ 動作實作 ============ */
 Object.assign(actions, {
+  toggleFree(){
+    const r = ui.reading;
+    if(!ui.free.on && ui.activeClientId) return toast('目前已載入預約個案，請先完成或切換');
+    if(ui.free.on && (r.spread.length||r.trackA||r.trackB.trim()) && !confirm('結束臨時解牌將清空目前牌陣與筆記，確定？')) return;
+    ui.free.on = !ui.free.on;
+    if(!ui.free.on){ ui.reading = { sys:r.sys, group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' }; ui.free.name=''; ui.free.topic=''; ui.free.background=''; }
+    render();
+  },
+  freeTopic(el){ ui.free.topic = ui.free.topic===el.dataset.t ? '' : el.dataset.t; render(); },
   toggleTheme(){ theme = theme==='light' ? 'dark' : 'light'; applyTheme(); render(); },
   openLogin(){ ui.loginOpen=true; ui.loginErr=''; render(); },
   closeLogin(){ ui.loginOpen=false; ui.loginPass=''; render(); },
@@ -872,14 +884,14 @@ Object.assign(actions, {
     const r = ui.reading;
     if(!r.spread.length) return toast('請先開牌再存檔');
     const client = state.clients.find(c=>c.id===ui.activeClientId);
-    if(!client) return toast('請先於「預約客戶管理」載入個案再存檔');
+    if(!client && !ui.free.on) return toast('請先載入個案，或開啟「臨時抽牌解牌」再存檔');
     if(!r.trackB.trim()) return toast('請先填寫 Track B 直覺筆記再存檔');
     if(!r.trackA && !confirm('尚未產生 Track A 解讀，確定直接存檔？')) return;
-    const topic = client ? client.topic : '其他';
+    const topic = client ? client.topic : (ui.free.topic || '其他');
     state.cases.push({
       id:uid(), createdAt:Date.now(), date:todayStr(),
       clientId: client? client.id : null,
-      clientName: client? client.name : '未指定案主',
+      clientName: client? client.name : (ui.free.name || '臨時解牌'),
       topic, system:r.sys,
       cards: r.spread.map(s=>({id:s.id, rev:!!s.rev})),
       trackA: r.trackA ? {synthesis:r.trackA.synthesis, risk:r.trackA.risk} : null,
@@ -889,12 +901,11 @@ Object.assign(actions, {
       client.status = 'done';
       state.busy = state.busy.filter(b=>b.clientId!==client.id);
     }
-    const next = state.clients.filter(c=>c.status==='waiting').sort((a,b)=>(a.date+a.slot).localeCompare(b.date+b.slot))[0];
-    ui.activeClientId = next ? next.id : null;
-    if(next) next.status = 'consulting';
+    const next = client ? state.clients.filter(c=>c.status==='waiting').sort((a,b)=>(a.date+a.slot).localeCompare(b.date+b.slot))[0] : null;
+    if(client){ ui.activeClientId = next ? next.id : null; if(next) next.status = 'consulting'; }
     ui.reading = { sys:r.sys, group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' };
     save(); render();
-    toast(next ? '已存檔，切換至下一位：'+next.name : '已存檔，目前已無待諮詢客戶');
+    toast(!client ? '臨時解牌已存檔至個案庫' : next ? '已存檔，切換至下一位：'+next.name : '已存檔，目前已無待諮詢客戶');
   },
   setSys(el){
     const r = ui.reading;
@@ -958,7 +969,7 @@ Object.assign(actions, {
     const r = ui.reading;
     if(ui.activeClientId!==c.id && (r.spread.length||r.trackA||r.trackB.trim()) && !confirm('目前解牌區有未存檔的牌陣或筆記，載入新個案將清空，確定載入？')) return;
     if(c.status==='waiting'||c.status==='done') c.status='consulting';
-    ui.activeClientId = c.id;
+    ui.activeClientId = c.id; ui.free.on = false;
     ui.reading = { sys:ui.reading.sys, group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' };
     ui.tab = 'reading'; ui.drawer=false;
     save(); render(); toast('已載入：'+c.name);
