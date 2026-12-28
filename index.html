@@ -664,7 +664,7 @@ function rosterView(){
   const rows = state.clients.filter(c=>!q || (c.name+' '+c.contact+' '+c.topic).toLowerCase().includes(q)).filter(c=>f==='all'||(f==='active'&&['waiting','consulting'].includes(c.status))||(f==='done'&&c.status==='done')||(f==='closed'&&['cancelled','noshow'].includes(c.status)))
     .sort((a,b)=>(a.date+a.slot).localeCompare(b.date+b.slot));
   const statusLabel = {waiting:['待諮詢','var(--amb)'],consulting:['諮詢中','var(--ind)'],done:['已完成','var(--em)'],cancelled:['已取消','var(--mut)'],noshow:['爽約','var(--red)']};
-  const body = rows.length ? '<div class="tblwrap"><table class="tbl" style="min-width:0"><thead><tr><th>稱呼</th><th>議題</th><th>預約時間</th><th>聯絡方式</th><th>狀態</th><th></th></tr></thead><tbody>'
+  const body = rows.length ? '<div class="tblwrap"><table class="tbl" style="min-width:0;table-layout:fixed"><thead><tr><th>稱呼</th><th>議題</th><th>預約時間</th><th>聯絡方式</th><th>狀態</th><th></th></tr></thead><tbody>'
     + rows.map(c=>{
       const s = statusLabel[c.status]||statusLabel.waiting;
       return '<tr><td><b>'+esc(c.name)+'</b><div class="small muted">'+esc(c.background||'')+'</div></td><td>'+esc(c.topic)+'</td><td>'+esc(c.date)+' '+esc(c.slot)+'</td><td>'+esc(c.contact)+'</td>'
