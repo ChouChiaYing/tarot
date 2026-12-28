@@ -748,7 +748,7 @@ function opsView(){
   const ov = state.schedule.overrides[date];
   const mode = ov ? (ov.closed?'公休':'自訂時段') : '套用常態班表';
   const busyRows = state.busy.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).map(b=>
-    '<tr><td>'+esc(b.date)+'</td><td>'+esc(b.start)+' - '+esc(b.end)+'</td><td>'+esc(b.title)+'</td><td>'+(b.source==='booking'?'預約':'手動')+'</td><td><button class="btn ghost sm" data-act="delBusy" data-id="'+b.id+'">'+svg('trash',12)+'</button></td></tr>').join('');
+    '<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--s3);padding:8px 0"><div><b>'+esc(b.date)+' '+esc(b.start)+' - '+esc(b.end)+'</b><div class="small muted">'+esc(b.title)+'（'+(b.source==='booking'?'預約':'手動')+'）</div></div><button class="btn ghost sm" data-act="delBusy" data-id="'+b.id+'">'+svg('trash',12)+'</button></div>').join('');
   return '<div class="card"><h2>營運自動化設定</h2><div id="opsMsg" class="small muted" style="margin-bottom:10px">設定會自動儲存；金鑰僅用於此瀏覽器的 API 呼叫。</div></div>'
     + '<div class="grid2"><div>'
     + '<div class="card"><h2>預約班表</h2>'
@@ -779,7 +779,7 @@ function opsView(){
     + '<div class="small muted" style="margin-bottom:10px">目前以本機模擬忙碌行程，新增後會即時鎖定客戶端的對應時段。</div>'
     + '<div class="row" style="margin-bottom:10px"><input type="text" id="busyDate" placeholder="YYYY-MM-DD" style="max-width:150px"><input type="time" id="busyStart" value="09:00" style="max-width:110px"><input type="time" id="busyEnd" value="10:00" style="max-width:110px"></div>'
     + '<div class="row" style="margin-bottom:10px"><input class="grow" type="text" id="busyTitle" placeholder="行程名稱，例：私人約會"><button class="btn sm" data-act="addBusy">'+svg('plus',12)+'新增忙碌行程</button></div>'
-    + (busyRows ? '<table class="tbl"><thead><tr><th>日期</th><th>時段</th><th>名稱</th><th>來源</th><th></th></tr></thead><tbody>'+busyRows+'</tbody></table></div>' : '<div class="empty">目前沒有忙碌行程</div>')
+    + (busyRows ? '<div>'+busyRows+'</div>' : '<div class="empty">目前沒有忙碌行程</div>')
     + '</div></div></div>';
 }
 
