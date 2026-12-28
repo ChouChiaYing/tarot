@@ -26,7 +26,7 @@ main{padding:20px;max-width:1280px;margin:0 auto}
 .card{background:var(--s1);border:1px solid var(--s3);border-radius:14px;padding:18px;margin-bottom:16px}
 .card h2{margin:0 0 12px;font-size:17px}
 .card h3{margin:14px 0 8px;font-size:14px;color:var(--mut);font-weight:600}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:720px){.grid2{grid-template-columns:1fr}}
 .field{margin-bottom:12px}
 .field label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px}
@@ -779,7 +779,7 @@ function opsView(){
     + '<div class="small muted" style="margin-bottom:10px">目前以本機模擬忙碌行程，新增後會即時鎖定客戶端的對應時段。</div>'
     + '<div class="row" style="margin-bottom:10px"><input type="text" id="busyDate" placeholder="YYYY-MM-DD" style="max-width:150px"><input type="time" id="busyStart" value="09:00" style="max-width:110px"><input type="time" id="busyEnd" value="10:00" style="max-width:110px"></div>'
     + '<div class="row" style="margin-bottom:10px"><input class="grow" type="text" id="busyTitle" placeholder="行程名稱，例：私人約會"><button class="btn sm" data-act="addBusy">'+svg('plus',12)+'新增忙碌行程</button></div>'
-    + (busyRows ? '<table class="tbl"><thead><tr><th>日期</th><th>時段</th><th>名稱</th><th>來源</th><th></th></tr></thead><tbody>'+busyRows+'</tbody></table>' : '<div class="empty">目前沒有忙碌行程</div>')
+    + (busyRows ? '<table class="tbl"><thead><tr><th>日期</th><th>時段</th><th>名稱</th><th>來源</th><th></th></tr></thead><tbody>'+busyRows+'</tbody></table></div>' : '<div class="empty">目前沒有忙碌行程</div>')
     + '</div></div></div>';
 }
 
