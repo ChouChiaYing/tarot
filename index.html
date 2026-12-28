@@ -613,7 +613,7 @@ function readingView(){
     + '</div></div>'
     + '<div class="row" style="justify-content:space-between">'
     + '<div>'+(client? '<b>個案：'+esc(client.name)+'</b> <span class="muted small">'+esc(client.topic)+' / '+esc(client.date)+' '+esc(client.slot)+'</span><div class="small muted">背景：'+esc(client.background||'無')+'</div>' : ui.free.on? '<b>臨時解牌</b> <span class="muted small">不用預約，直接抽牌解牌</span>' : '<span class="muted">尚未載入個案（可於「預約客戶管理」載入，或直接臨時解牌）</span>')+'</div>'
-    + '<div class="row">'+(!client? '<button class="btn '+(ui.free.on?'ghost':'')+' sm" data-act="toggleFree">'+(ui.free.on?'結束臨時解牌':'臨時抽牌解牌')+'</button>' : '')+'<button class="btn ghost sm" data-act="toggleDrawer">'+svg('moon',12)+'RAG 歷史相似案</button></div></div>'
+    + '<div class="row"><select data-chg="pickClient" style="width:auto;max-width:260px"><option value="">選擇預約個案載入…</option>'+state.clients.filter(c=>!['cancelled','noshow'].includes(c.status)).sort((a,b)=>(a.date+a.slot).localeCompare(b.date+b.slot)).map(c=>'<option value="'+c.id+'"'+(c.id===ui.activeClientId?' selected':'')+'>'+esc(c.date)+' '+esc(c.slot)+' '+esc(c.name)+'（'+esc(c.topic)+(c.status==='done'?'・已完成':'')+'）</option>').join('')+'</select>'+(!client? '<button class="btn '+(ui.free.on?'ghost':'')+' sm" data-act="toggleFree">'+(ui.free.on?'結束臨時解牌':'臨時抽牌解牌')+'</button>' : '')+'<button class="btn ghost sm" data-act="toggleDrawer">'+svg('moon',12)+'RAG 歷史相似案</button></div></div>'
     + (!client && ui.free.on ? '<div class="grid2" style="margin-top:12px"><div class="field"><label>案主稱呼（可不填）</label><input type="text" value="'+esc(ui.free.name)+'" placeholder="例：朋友、自己" data-in="ui.free.name"></div><div class="field"><label>問題分類</label><div class="chips">'+TOPICS.map(t=>'<button class="chip '+(ui.free.topic===t?'on':'')+'" data-act="freeTopic" data-t="'+t+'">'+t+'</button>').join('')+'</div></div></div><div class="field"><label>問題背景（可不填，會帶入 Track A）</label><input type="text" value="'+esc(ui.free.background)+'" placeholder="簡單寫想問的事" data-in="ui.free.background"></div>' : '')+'</div>'
     + '<div class="grid2"><div class="card"><h2>開牌與選牌</h2>'
     + '<div class="row" style="margin-bottom:10px"><button class="btn sm" data-act="drawRandom" data-n="1">'+svg('shuffle',12)+'隨機抽 1 張</button><button class="btn sm" data-act="drawRandom" data-n="3">隨機抽 3 張</button><button class="btn sm" data-act="drawRandom" data-n="5">隨機抽 5 張</button><button class="btn ghost sm" data-act="clearSpread">清空牌陣</button><span class="muted small">'+r.spread.length+' / 6</span></div>'
@@ -1101,6 +1101,8 @@ document.addEventListener('change', e=>{
     if(!n && el.value.trim()) toast('日期格式不正確，請輸入 YYYY-MM-DD');
     if(n && isPastDate(n)) toast('過去日期無法預約，請選擇今天或之後的日期');
     ui.draft.date = n || ''; ui.draft.slot = null; render();
+  } else if(fn==='pickClient'){
+    if(el.value) actions.loadClient({dataset:{id:el.value}}); else render();
   } else if(fn==='draftTopic'){
     ui.draft.topic = el.value; updateBookingSummary();
   } else if(fn==='setting'){
