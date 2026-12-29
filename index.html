@@ -831,7 +831,7 @@ function render(){
 Object.assign(actions, {
   toggleFree(){
     const r = ui.reading;
-    if(!ui.free.on && ui.activeClientId) return toast('目前已載入預約個案，請先完成或切換');
+    if(!ui.free.on && ui.activeClientId){ if(!confirm('切換到臨時抽牌？目前載入的預約個案會先放下（不會刪除），未存檔的牌陣與筆記會清空。')){ render(); return; } ui.activeClientId=null; ui.reading={sys:r.sys,group:'全部',spread:[],trackA:null,trackB:'',loading:false,note:''}; }
     if(ui.free.on && (r.spread.length||r.trackA||r.trackB.trim()) && !confirm('結束臨時解牌將清空目前牌陣與筆記，確定？')) return;
     ui.free.on = !ui.free.on;
     if(!ui.free.on){ ui.reading = { sys:r.sys, group:'全部', spread:[], trackA:null, trackB:'', loading:false, note:'' }; ui.free.name=''; ui.free.topic=''; ui.free.background=''; }
