@@ -1081,7 +1081,7 @@ Object.assign(actions, {
 async function testConn(name, fn){
   const msg = document.getElementById('opsMsg');
   if(msg) msg.textContent = name+' 連線測試中...';
-  try{ await fn(); if(msg) msg.textContent = name+' 連線成功'; toast(name+' 連線成功'); }
+  try{ await Promise.race([fn(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('逾時，請檢查網路或金鑰')),20000))]); if(msg) msg.textContent = name+' 連線成功'; toast(name+' 連線成功'); }
   catch(e){ if(msg) msg.textContent = name+' 連線失敗：'+e.message+'（可能為金鑰錯誤或瀏覽器 CORS 限制）'; }
 }
 
